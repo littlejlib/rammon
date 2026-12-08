@@ -8,6 +8,15 @@ Hover for used and total GB, committed memory and kernel pool (paged and non-pag
 
 ![The menu](docs/menu.png)
 
+## Install (Windows x64)
+
+    curl.exe -fLo rammon.exe https://github.com/littlejlib/rammon/releases/latest/download/rammon.exe
+    .ammon.exe install
+
+`rammon.exe` is a 660 KB launcher ([jr](https://github.com/jarrunner/jr)). On first run it downloads the app as a native library, checks it, and needs no Java. `rammon install --startup` also starts it at sign-in; `rammon uninstall` removes it.
+
+It updates itself: it checks once a day, and the menu then offers "Update now and restart". From a terminal: `rammon update`.
+
 ## Memory use
 
 Measured on one Windows 11 PC (x64, 15.4 GB RAM), side by side with RamIcon 2.6.0, a .NET tray app that draws RAM use as a graph. Ranges cover repeated samples over a few minutes.
@@ -28,13 +37,11 @@ rammon hands unused pages back to Windows shortly after start and after the menu
 
 ## Command line
 
-`rammon` starts the icon (a second start does nothing). `rammon --quit` ends it. `rammon --stats` prints one reading (redirect or pipe it: the exe has no console).
+`rammon` starts the icon (a second start does nothing). `rammon quit` ends it, `rammon stats` prints one reading, `rammon update --check` asks for a newer release.
 
 ## Build
 
-JDK 25: `mvn package`, then `java -jar target/littlejlib-rammon-0.1-SNAPSHOT.jar`.
-
-Native exe: Oracle GraalVM 25.4 with the MSVC build tools in the environment, then `mvn -Pnative package`; the result is `target/rammon.exe`. GitHub Actions builds the same exe on every push to `main` and keeps it as the `rammon-windows-x64` artifact.
+JDK 25: `mvn package`. The release (Oracle GraalVM 25 and MSVC) is built by GitHub Actions: `mvn -Pnative package`, copy `target/rammon.dll` to `build/native/`, then `mvn -Djrexe -Djr.source=url package`. Pushing a `v*` tag publishes it.
 
 ## Layout
 

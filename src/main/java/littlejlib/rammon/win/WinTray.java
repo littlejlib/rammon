@@ -1,5 +1,6 @@
 package littlejlib.rammon.win;
 
+import jarrunner.jr.apputils.JrApp;
 import littlejlib.rammon.*;
 
 import java.lang.foreign.*;
@@ -17,7 +18,12 @@ public final class WinTray implements Tray {
         WM_DISPLAYCHANGE = 0x7E, WM_CONTEXTMENU = 0x7B, WM_TIMER = 0x113, WM_DPICHANGED = 0x2E0, NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401;
     static final int PERIOD_MILLIS = 2000, TRIM_AFTER_TICKS = 5;
 
+    static final int UPDATE_CHECK_TICKS = 1800;
+
+    final Updates updates = new Updates();
     MemoryProbe probe;
+    boolean restart;
+    int ticks;
     MemorySegment hwnd, icon = NULL;
     Nid nid;
     Display shown;
@@ -37,11 +43,19 @@ public final class WinTray implements Tray {
             refresh();
             add();
             var timer = (long) SetTimer.invokeExact(hwnd, 1L, PERIOD_MILLIS, NULL);
+            updates.checkQuietly();
             var msg = a.allocate(48, 8);
             while ((int) GetMessageW.invokeExact(msg, NULL, 0, 0) > 0) {
                 var done = (long) DispatchMessageW.invokeExact(msg);
             }
+            if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
         } catch (Throwable t) { throw fail(t); }
+    }
+
+    /// From the update thread: close the window, then start the new exe once the loop has ended.
+    void requestRestart() {
+        restart = true;
+        quitRunning();
     }
 
     public static void quitRunning() {
@@ -93,7 +107,7 @@ public final class WinTray implements Tray {
         if (menuOpen || System.nanoTime() - menuClosedAt < 300_000_000L) return;
         menuOpen = true;
         refresh();
-        var chosen = TrayMenu.show(hwnd, shown, x, y);
+        var chosen = TrayMenu.show(hwnd, shown, updates.available() ? updates.label() : null, x, y);
         menuOpen = false;
         menuClosedAt = System.nanoTime();
         ticksToTrim = TRIM_AFTER_TICKS;
@@ -101,6 +115,7 @@ public final class WinTray implements Tray {
             case TrayMenu.TASK_MANAGER -> TrayMenu.open("taskmgr.exe");
             case TrayMenu.RESOURCE_MONITOR -> TrayMenu.open("resmon.exe");
             case TrayMenu.EXIT -> { var destroyed = (int) DestroyWindow.invokeExact(hwnd); }
+            case TrayMenu.UPDATE -> updates.act(this::requestRestart);
             default -> nid.send(NIM_SETFOCUS, 0);
         }
     }
@@ -125,6 +140,7 @@ public final class WinTray implements Tray {
 
     /// Once per quiet stretch, hand the unused pages back to Windows.
     void tick() throws Throwable {
+        if (++ticks % UPDATE_CHECK_TICKS == 0) updates.checkQuietly();
         refresh();
         if (ticksToTrim > 0 && --ticksToTrim == 0) {
             System.gc();

@@ -3,62 +3,130 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-rammon</artifactId>
-    <version>0.1-SNAPSHOT</version>
+    <version>0.1.0</version>
     <name>rammon</name>
     <description>A tray icon that shows RAM use as a 2-digit number.</description>
     <url>https://github.com/littlejlib/rammon</url>
     <licenses><license><name>Apache License, Version 2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
         <main.class>littlejlib.rammon.Rammon</main.class>
-        <native.plugin.version>1.1.18</native.plugin.version>
-        <native.optimization>2</native.optimization>
     </properties>
+
     <dependencies>
+        <dependency><groupId>io.github.jarrunner</groupId><artifactId>jr-apputils</artifactId><version>1.2</version></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
     </dependencies>
+
     <build>
         <plugins>
             <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.2</version>
-                <configuration>
-                    <archive>
-                        <manifest><mainClass>${main.class}</mainClass></manifest>
-                        <manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries>
-                    </archive>
-                </configuration>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <outputFile>${project.build.directory}/shade/rammon.jar</outputFile>
+                            <filters><filter><artifact>*:*</artifact><excludes>
+                                <exclude>META-INF/MANIFEST.MF</exclude>
+                                <exclude>module-info.class</exclude>
+                                <exclude>META-INF/versions/*/module-info.class</exclude>
+                            </excludes></filter></filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>${main.class}</mainClass>
+                                    <manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
+
     <profiles>
+        <!-- The GraalVM shared library jr runs in its own process: target/rammon.dll -->
         <profile>
             <id>native</id>
+            <dependencies>
+                <dependency><groupId>org.graalvm.sdk</groupId><artifactId>nativeimage</artifactId><version>25.0.4.1.1</version><scope>provided</scope></dependency>
+            </dependencies>
             <build>
                 <plugins>
                     <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.0</version>
+                        <executions><execution>
+                            <phase>generate-sources</phase>
+                            <goals><goal>add-source</goal></goals>
+                            <configuration><sources><source>src/native/java</source></sources></configuration>
+                        </execution></executions>
+                    </plugin>
+                    <plugin>
                         <groupId>org.graalvm.buildtools</groupId>
                         <artifactId>native-maven-plugin</artifactId>
-                        <version>${native.plugin.version}</version>
-                        <executions>
-                            <execution><id>build-native</id><phase>package</phase><goals><goal>compile-no-fork</goal></goals></execution>
-                        </executions>
+                        <version>1.1.18</version>
+                        <executions><execution><id>build-native</id><phase>package</phase><goals><goal>compile-no-fork</goal></goals></execution></executions>
                         <configuration>
                             <imageName>rammon</imageName>
-                            <mainClass>${main.class}</mainClass>
+                            <sharedLibrary>true</sharedLibrary>
                             <metadataRepository><enabled>false</enabled></metadataRepository>
                             <buildArgs>
-                                <buildArg>-O${native.optimization}</buildArg>
+                                <buildArg>-Os</buildArg>
                                 <buildArg>--exact-reachability-metadata</buildArg>
+                                <buildArg>-march=compatibility</buildArg>
                                 <buildArg>--enable-native-access=ALL-UNNAMED</buildArg>
                                 <buildArg>-R:MaxHeapSize=32m</buildArg>
-                                <buildArg>-H:NativeLinkerOption=/SUBSYSTEM:WINDOWS</buildArg>
-                                <buildArg>-H:NativeLinkerOption=/ENTRY:mainCRTStartup</buildArg>
                             </buildArgs>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- rammon.exe: jr with the config baked in. -Djr.source=url for a release. -->
+        <profile>
+            <id>jrexe</id>
+            <activation><property><name>jrexe</name></property></activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>io.github.jarrunner</groupId>
+                        <artifactId>jr-maven-plugin</artifactId>
+                        <version>1.8.0</version>
+                        <configuration>
+                            <name>rammon</name>
+                            <appId>io.github.littlejlib:rammon</appId>
+                            <icon>${project.basedir}/app.ico</icon>
+                            <jvmMode>dll</jvmMode>
+                            <javaVersion>25+</javaVersion>
+                            <aot>false</aot>
+                            <jar>${project.build.directory}/shade/rammon.jar</jar>
+                            <vmArgs>
+                                <vmArg>-Xms8m</vmArg><vmArg>-Xmx64m</vmArg><vmArg>-XX:+UseSerialGC</vmArg><vmArg>-XX:TieredStopAtLevel=1</vmArg>
+                                <vmArg>--enable-native-access=ALL-UNNAMED</vmArg>
+                            </vmArgs>
+                            <jarUrl>https://github.com/littlejlib/rammon/releases/download/v${project.version}/rammon.jar</jarUrl>
+                            <updateUrl>https://github.com/littlejlib/rammon/releases/latest/download/rammon.update.json</updateUrl>
+                            <releaseDirectory>${project.build.directory}/jr/release</releaseDirectory>
+                            <nativeLibraries>
+                                <nativeLibrary><platform>windows-x86_64</platform><file>${project.basedir}/build/native/rammon.dll</file></nativeLibrary>
+                            </nativeLibraries>
+                            <fileDescription>rammon</fileDescription>
+                            <companyName>littlejlib</companyName>
+                            <supportUrl>https://github.com/littlejlib/rammon</supportUrl>
+                        </configuration>
+                        <executions><execution><goals><goal>exe</goal></goals></execution></executions>
                     </plugin>
                 </plugins>
             </build>

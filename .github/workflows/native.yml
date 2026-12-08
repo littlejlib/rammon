@@ -1,4 +1,4 @@
-# Builds the Windows native exe with Oracle GraalVM; a v* tag also publishes it as a release.
+# Builds the native library and the jr launcher; a v* tag publishes the release installed copies update from.
 name: Native
 on:
   push:
@@ -16,20 +16,36 @@ jobs:
       - uses: actions/checkout@v4
       - uses: graalvm/setup-graalvm@v1
         with: { distribution: graalvm, java-version: '25', cache: maven, github-token: '${{ secrets.GITHUB_TOKEN }}' }
-      - name: Test and build the native exe
-        run: mvn -B -Pnative package
-      - name: Smoke test the exe
+      - name: Test and build the native library
         shell: pwsh
         run: |
-          $p = Start-Process target\rammon.exe '--stats' -Wait -PassThru -RedirectStandardOutput stats.txt -RedirectStandardError err.txt
+          mvn -B -Pnative package
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force build\native | Out-Null
+          Copy-Item target\rammon.dll build\native\
+      - name: Build rammon.exe and the release files
+        run: mvn -B -Djrexe "-Djr.source=url" package
+      - name: Smoke test the exe on the native library
+        shell: pwsh
+        run: |
+          $p = Start-Process target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll stats" -Wait -PassThru -RedirectStandardOutput stats.txt -RedirectStandardError err.txt
           Get-Content stats.txt, err.txt
           if ($p.ExitCode -ne 0 -or -not (Select-String -Quiet '^RAM \d+%' stats.txt)) { exit 1 }
-          $p = Start-Process target\rammon.exe '--render icons' -Wait -PassThru -RedirectStandardError err.txt
-          Get-Content err.txt
-          if ($p.ExitCode -ne 0) { exit 1 }
+          Get-ChildItem target\jr\release | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
-        with: { name: rammon-windows-x64, path: target/rammon.exe }
+        with: { name: rammon-release, path: target/jr/release/ }
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release create ${{ github.ref_name }} target/rammon.exe --generate-notes
+        shell: pwsh
         env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $version = ([xml](Get-Content pom.xml)).project.version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME does not match pom version $version" }
+          $assets = (Get-ChildItem target\jr\release -File).FullName
+          gh release create $env:GITHUB_REF_NAME @assets --title "rammon $version" --latest --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($line in Get-Content target\jr\release\SHA256SUMS | Where-Object { $_ -match '^[0-9a-f]{64}  ' }) {
+            $hash, $name = $line -split '  ', 2
+            curl.exe -fsSL --retry 5 --retry-all-errors -o check.bin "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$name"
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash check.bin).Hash -ne $hash) { throw "bad asset $name" }
+          }
