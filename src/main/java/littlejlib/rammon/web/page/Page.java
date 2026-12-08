@@ -15,7 +15,7 @@ public final class Page {
 
     public static void main(String[] args) {
         var document = Window.current().getDocument();
-        app = App.mount(document.getElementById("app"), new View(state)::view);
+        app = App.mount(document.getElementById("app"), () -> Shell.view(state));
         document.addEventListener("keydown", (KeyboardEvent e) -> key(e));
         load();
         Window.setInterval(Page::load, REFRESH_MILLIS);

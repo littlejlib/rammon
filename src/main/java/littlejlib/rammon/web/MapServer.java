@@ -23,8 +23,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  */
 public final class MapServer {
 
-    static final Map<String, String> FILES = Map.of("", "index.html", "page.css", "page.css", "page.js", "page.js", "start.js", "start.js");
-    static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "css", "text/css", "js", "text/javascript");
+    static final Map<String, String> FILES = Map.of("", "index.html", "page.css", "page.css", "page.js", "page.js");
+    static final Map<String, String> TYPES = Map.of("css", "text/css", "html", "text/html; charset=utf-8", "js", "text/javascript");
 
     final Supplier<Node> snapshot;
     final HttpServer server;
@@ -70,9 +70,13 @@ public final class MapServer {
         }
     }
 
+    /** The compiled page only defines main; calling it here saves a second script file and any inline script. */
+    static byte[] started(byte[] script) { return (new String(script, UTF_8) + "\nmain([]);\n").getBytes(UTF_8); }
+
     void file(HttpExchange x, String name) throws IOException {
         try (var in = MapServer.class.getResourceAsStream("/littlejlib/rammon/web/" + name)) {
             if (in == null) x.sendResponseHeaders(404, -1);
+            else if (name.endsWith(".js")) reply(x, TYPES.get("js"), started(in.readAllBytes()));
             else reply(x, TYPES.get(name.substring(name.lastIndexOf('.') + 1)), in.readAllBytes());
         }
     }
