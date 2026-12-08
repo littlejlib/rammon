@@ -1,0 +1,20 @@
+# Hand-started experiment: which methods really move memory out of RAM on macOS. See experiments/mac-reclaim.
+name: Mac reclaim experiment
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  method:
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [control, warn, warn-noroot, critical, squeeze, pageout, pageout-noroot, deactivate, purge]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash experiments/mac-reclaim/run.sh ${{ matrix.method }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'mac-reclaim-${{ matrix.method }}', path: mac-reclaim-out/ }

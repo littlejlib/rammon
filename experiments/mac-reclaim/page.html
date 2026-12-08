@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>idle page</title>
+<p>Holds about 100 MB.</p>
+<script>
+// half random, half repeated, like the native test program
+const data = Array.from({length: 100}, () => {
+    const a = new Uint8Array(1 << 20).fill(7);
+    for (let i = 0; i < a.length; i += 16384) crypto.getRandomValues(a.subarray(i, i + 8192));
+    return a;
+});
+function touch() {
+    const start = performance.now();
+    let sum = 0;
+    for (const a of data) for (let i = 0; i < a.length; i += 4096) sum += a[i];
+    return sum > 0 ? Math.round(performance.now() - start) : -1;
+}
+</script>
