@@ -1,0 +1,47 @@
+package littlejlib.rammon;
+
+import littlejlib.rammon.journal.*;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.*;
+import java.time.Instant;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+
+/// Runs the journal in the resident app: a sample every 10 minutes off the UI thread, unless switched off.
+public final class Journaling {
+
+    static final long FIRST_SECONDS = 30, PERIOD_SECONDS = 600;
+
+    final Journal journal;
+    final Path dir = Journal.defaultDir(), off = dir.resolve("journal.off");
+
+    public Journaling(Journal journal) { this.journal = journal; }
+
+    public void start(Consumer<Alert> alert, Runnable sampled) {
+        var timer = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("journal").factory());
+        timer.scheduleWithFixedDelay(() -> {
+            if (!on()) return;
+            try {
+                journal.tick(Instant.now()).forEach(alert);
+                sampled.run();
+            } catch (Throwable t) { t.printStackTrace(); }
+        }, FIRST_SECONDS, PERIOD_SECONDS, TimeUnit.SECONDS);
+    }
+
+    public boolean on() { return !Files.exists(off); }
+
+    public void toggle() {
+        try {
+            Files.createDirectories(dir);
+            if (on()) Files.createFile(off);
+            else Files.delete(off);
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+
+    public Path alerts() {
+        try { return Files.createDirectories(dir.resolve("alerts")); }
+        catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+}

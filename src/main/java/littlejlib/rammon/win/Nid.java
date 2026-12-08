@@ -8,9 +8,10 @@ import static java.lang.foreign.ValueLayout.*;
 /// NOTIFYICONDATAW, the 976-byte 64-bit layout.
 final class Nid {
 
-    static final int SIZE = 976, HWND = 8, UID = 16, FLAGS = 20, CALLBACK = 24, ICON = 32, TIP = 40, VERSION = 816, TIP_CHARS = 128;
+    static final int SIZE = 976, HWND = 8, UID = 16, FLAGS = 20, CALLBACK = 24, ICON = 32, TIP = 40, INFO = 304, VERSION = 816, INFO_TITLE = 820, INFO_FLAGS = 948,
+        TIP_CHARS = 128, INFO_CHARS = 256, TITLE_CHARS = 64, WARNING = 0x2;
     static final int NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETFOCUS = 3, NIM_SETVERSION = 4,
-        NIF_MESSAGE = 0x1, NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_SHOWTIP = 0x80;
+        NIF_MESSAGE = 0x1, NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80;
 
     final MemorySegment s = Arena.ofAuto().allocate(SIZE, 8);
 
@@ -24,10 +25,17 @@ final class Nid {
 
     Nid icon(MemorySegment icon) { s.set(ADDRESS, ICON, icon); return this; }
 
-    Nid tip(String text) {
-        var bytes = (text.length() < TIP_CHARS ? text : text.substring(0, TIP_CHARS - 1)).getBytes(StandardCharsets.UTF_16LE);
-        MemorySegment.copy(MemorySegment.ofArray(bytes), 0, s, TIP, bytes.length);
-        s.set(JAVA_SHORT, TIP + bytes.length, (short) 0);
+    Nid tip(String value) { return text(TIP, TIP_CHARS, value); }
+
+    Nid balloon(String title, String detail) {
+        s.set(JAVA_INT, INFO_FLAGS, WARNING);
+        return text(INFO_TITLE, TITLE_CHARS, title).text(INFO, INFO_CHARS, detail);
+    }
+
+    Nid text(int offset, int chars, String value) {
+        var bytes = (value.length() < chars ? value : value.substring(0, chars - 1)).getBytes(StandardCharsets.UTF_16LE);
+        MemorySegment.copy(MemorySegment.ofArray(bytes), 0, s, offset, bytes.length);
+        s.set(JAVA_SHORT, offset + bytes.length, (short) 0);
         return this;
     }
 

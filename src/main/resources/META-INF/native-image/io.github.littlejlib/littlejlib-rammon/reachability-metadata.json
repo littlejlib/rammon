@@ -27,6 +27,14 @@
         "parameterTypes": [
           "jint",
           "jint",
+          "jint"
+        ]
+      },
+      {
+        "returnType": "void*",
+        "parameterTypes": [
+          "jint",
+          "jint",
           "jint",
           "jint",
           "jint",
@@ -129,6 +137,15 @@
         "parameterTypes": [
           "void*",
           "jint",
+          "jint",
+          "void*"
+        ]
+      },
+      {
+        "returnType": "jint",
+        "parameterTypes": [
+          "void*",
+          "jint",
           "jlong",
           "jlong"
         ]
@@ -159,6 +176,14 @@
           "jlong",
           "void*",
           "jint",
+          "jint",
+          "void*"
+        ]
+      },
+      {
+        "returnType": "jint",
+        "parameterTypes": [
+          "void*",
           "jint",
           "void*"
         ]
@@ -355,6 +380,11 @@
           ]
         }
       ]
+    }
+  ],
+  "resources": [
+    {
+      "glob": "littlejlib-rammon-help.txt"
     }
   ]
 }

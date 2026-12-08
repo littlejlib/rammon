@@ -1,14 +1,18 @@
 package littlejlib.rammon;
 
 import jarrunner.jr.apputils.*;
+import littlejlib.rammon.cli.*;
+import littlejlib.rammon.journal.Journal;
+import littlejlib.rammon.journal.win.*;
 import littlejlib.rammon.win.*;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.Arrays;
+import java.time.Instant;
+import java.util.*;
 
 public final class Rammon {
-
-    static final String USAGE = "usage: rammon [install [--startup] | uninstall | update [--check] | quit | stats | render <dir>]";
 
     public static void main(String[] args) {
         var code = run(args);
@@ -18,10 +22,25 @@ public final class Rammon {
     /// The exit code. The native library calls this: System.exit there would end the host process.
     public static int run(String[] args) {
         if (!System.getProperty("os.name").startsWith("Windows")) return fail("rammon runs on Windows only, for now");
-        var rest = Arrays.asList(args);
+        var rest = new ArrayList<>(Arrays.asList(args));
         try {
-            switch (args.length == 0 ? "" : args[0]) {
-                case "" -> new WinTray().run(new WinMemoryProbe());
+            if (rest.contains("--help") || rest.contains("-h")) return help();
+            var json = rest.remove("--json");
+            var verb = rest.isEmpty() ? "" : rest.removeFirst();
+            switch (verb) {
+                case "" -> tray();
+                case "test-alert" -> WinTray.testAlert();
+                case "audio" -> System.out.println(new WinAudioProbe().active() ? "sound is playing or recording" : "no sound active");
+                case "help" -> { return help(); }
+                case "stats" -> System.out.println(stats(json));
+                case "top" -> {
+                    var limit = number(rest, "--limit", 10);
+                    if (!rest.isEmpty()) limit = Integer.parseInt(rest.removeFirst());
+                    System.out.println(Top.run(new WinProcessProbe().snapshot(), limit, json));
+                }
+                case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
+                case "trim" -> { return trim(rest, json); }
+                case "report" -> System.out.println(journal().report(Instant.now()));
                 case "install" -> { return install(rest.contains("--startup")); }
                 case "uninstall" -> {
                     WinTray.quitRunning();
@@ -33,15 +52,65 @@ public final class Rammon {
                     return r.ok() ? 0 : 1;
                 }
                 case "quit" -> WinTray.quitRunning();
-                case "stats" -> System.out.println(Display.of(new WinMemoryProbe().read()).tooltip());
-                case "render" -> Samples.write(Path.of(args[1]));
-                default -> { return fail(USAGE); }
+                case "render" -> Samples.write(Path.of(rest.getFirst()));
+                default -> { return fail("Unknown command '" + verb + "'. See the commands with: rammon help"); }
             }
             return 0;
+        } catch (NumberFormatException | NoSuchElementException e) {
+            return fail("A number or value is missing or wrong. See the commands with: rammon help");
         } catch (Exception e) {
             e.printStackTrace();
             return 1;
         }
+    }
+
+    static void tray() throws IOException {
+        var restart = false;
+        try (var only = OneInstance.take()) {
+            if (only == null) return;
+            var tray = new WinTray(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
+            tray.run(new WinMemoryProbe());
+            restart = tray.restartWanted();
+        }
+        if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
+    }
+
+    /// Takes `flag value` out of the arguments.
+    static int number(List<String> rest, String flag, int otherwise) {
+        var i = rest.indexOf(flag);
+        if (i < 0) return otherwise;
+        rest.remove(i);
+        return Integer.parseInt(rest.remove(i < rest.size() ? i : rest.size()));
+    }
+
+    static int trim(List<String> rest, boolean json) throws IOException, InterruptedException {
+        var dryRun = rest.remove("--dry-run");
+        var wait = number(rest, "--wait", 10);
+        if (rest.size() != 1 || rest.getFirst().startsWith("-"))
+            return fail("Name exactly one app: rammon trim <app> --dry-run. See names with: rammon top");
+        var outcome = Trim.run(new WinProcessProbe(), new WinTrimmer(), rest.getFirst(), dryRun, wait,
+            Journal.defaultDir().resolve("never-trim.txt"), json);
+        System.out.println(outcome.text());
+        if (!dryRun && new WinAudioProbe().active()) System.err.println("Note: sound is playing or recording; if it stutters, that is the trim.");
+        return outcome.exit();
+    }
+
+    static String stats(boolean json) {
+        var s = new WinMemoryProbe().read();
+        if (!json) return Display.of(s).tooltip();
+        return Json.of(Json.map("percent", s.percent(), "usedBytes", s.used(), "totalBytes", s.total(), "committedBytes", s.committed(),
+            "commitLimitBytes", s.commitLimit(), "pagedPoolBytes", s.pagedPool(), "nonPagedPoolBytes", s.nonPagedPool()));
+    }
+
+    static int help() throws IOException {
+        try (var in = Rammon.class.getResourceAsStream("/littlejlib-rammon-help.txt")) {
+            System.out.print(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        return 0;
+    }
+
+    static Journal journal() {
+        return new Journal(new WinMemoryProbe(), new WinProcessProbe(), new WinPoolProbe(), Journal.defaultDir());
     }
 
     static int install(boolean startup) {

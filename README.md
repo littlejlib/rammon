@@ -45,11 +45,42 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 
 ## Keyboard
 
-`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `X` exit.
+`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `V` idle trim, `F` alerts folder, `J` journal, `U` update, `X` exit.
+
+## Journal and alerts
+
+- Every 10 minutes rammon notes memory figures and the largest apps (names and sizes only; no command lines, window titles or paths) in `~/littlejlib/rammon/journal`, kept 30 days. Nothing leaves your PC. Switch it off from the tray menu.
+- It shows a notification when something looks wrong: memory held by Windows or drivers climbing or high, too many security tokens, RAM nearly full for an hour, or one app growing for hours. Each alert saves a plain-language file with the evidence in `~/littlejlib/rammon/alerts`. With Do Not Disturb on, the notification only lands in the notification list.
+- `rammon report` prints a written summary of the last 24 hours, for you or an AI assistant.
+
+## Idle trim
+
+When Vivaldi has been out of front for 3 minutes, rammon moves its idle memory out of RAM, once per idle period. Nothing is closed or lost; the memory comes back as the browser is used. It waits while any sound is playing or recording, or while a program drives the browser through [cdpgate](https://github.com/cdpai/gate). Results go to `~/littlejlib/rammon/autotrim.log`. Switch it off from the tray menu.
 
 ## Command line
 
-`rammon` starts the icon (a second start does nothing). `rammon quit` ends it, `rammon stats` prints one reading, `rammon update --check` asks for a newer release.
+```
+rammon - RAM use on this Windows PC. Every reading command accepts --json.
+
+  rammon stats [--json]            RAM, committed memory and kernel pool right now
+  rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed
+  rammon leak [--seconds N] [--json]
+                                   watch the kernel pool for N seconds (default 60), then say if it looks like a leak
+  rammon trim <app> [--dry-run] [--wait N] [--json]
+                                   move one app's idle memory out of RAM; nothing is closed or lost, it returns when used.
+                                   <app> is a name from `rammon top`. Run with --dry-run first. Do not trim during a call.
+                                   Reports RAM before, after, and N seconds later (default 10).
+  rammon report                    markdown summary of the last 24 hours of samples
+  rammon audio                     is any program playing or recording sound
+  rammon test-alert                show a sample notification from the running tray
+                                   The tray also trims Vivaldi by itself after 3 minutes out of front
+                                   (never during sound; switch it off in the tray menu).
+  rammon                           start the tray icon        rammon quit    stop it
+  rammon update [--check]          rammon install [--startup]                rammon uninstall
+
+Exit codes: 0 ok, 1 failed, 2 wrong usage, 3 no such app, 4 nothing could be trimmed.
+Apps never to trim: one name per line in ~/littlejlib/rammon/never-trim.txt
+```
 
 ## Build
 

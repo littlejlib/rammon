@@ -1,0 +1,20 @@
+rammon - RAM use on this Windows PC. Every reading command accepts --json.
+
+  rammon stats [--json]            RAM, committed memory and kernel pool right now
+  rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed
+  rammon leak [--seconds N] [--json]
+                                   watch the kernel pool for N seconds (default 60), then say if it looks like a leak
+  rammon trim <app> [--dry-run] [--wait N] [--json]
+                                   move one app's idle memory out of RAM; nothing is closed or lost, it returns when used.
+                                   <app> is a name from `rammon top`. Run with --dry-run first. Do not trim during a call.
+                                   Reports RAM before, after, and N seconds later (default 10).
+  rammon report                    markdown summary of the last 24 hours of samples
+  rammon audio                     is any program playing or recording sound
+  rammon test-alert                show a sample notification from the running tray
+                                   The tray also trims Vivaldi by itself after 3 minutes out of front
+                                   (never during sound; switch it off in the tray menu).
+  rammon                           start the tray icon        rammon quit    stop it
+  rammon update [--check]          rammon install [--startup]                rammon uninstall
+
+Exit codes: 0 ok, 1 failed, 2 wrong usage, 3 no such app, 4 nothing could be trimmed.
+Apps never to trim: one name per line in ~/littlejlib/rammon/never-trim.txt

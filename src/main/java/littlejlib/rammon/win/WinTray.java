@@ -2,9 +2,12 @@ package littlejlib.rammon.win;
 
 import jarrunner.jr.apputils.JrApp;
 import littlejlib.rammon.*;
+import littlejlib.rammon.journal.Alert;
 
 import java.lang.foreign.*;
 import java.lang.invoke.*;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static littlejlib.rammon.win.Nid.*;
 import static littlejlib.rammon.win.Win32.*;
@@ -15,14 +18,26 @@ public final class WinTray implements Tray {
 
     static final String CLASS = "littlejlib.rammon";
     static final int CALLBACK = 0x8001, WM_DESTROY = 0x2, WM_CLOSE = 0x10, WM_ENDSESSION = 0x16, WM_SETTINGCHANGE = 0x1A,
-        WM_DISPLAYCHANGE = 0x7E, WM_CONTEXTMENU = 0x7B, WM_TIMER = 0x113, WM_DPICHANGED = 0x2E0, NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401;
+        WM_DISPLAYCHANGE = 0x7E, WM_CONTEXTMENU = 0x7B, WM_TIMER = 0x113, WM_DPICHANGED = 0x2E0, NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401,
+        ALERT = 0x8002, SAMPLED = 0x8003, TEST_ALERT = 0x8004;
     static final int PERIOD_MILLIS = 2000, TRIM_AFTER_TICKS = 5;
 
     static final int UPDATE_CHECK_TICKS = 1800;
 
     final Updates updates = new Updates();
+    final Journaling journaling;
+    final Queue<Alert> alerts = new ConcurrentLinkedQueue<>();
+
+    final AutoTrim autoTrim;
+
+    public WinTray(Journaling journaling, AutoTrim autoTrim) {
+        this.journaling = journaling;
+        this.autoTrim = autoTrim;
+    }
     MemoryProbe probe;
     boolean restart;
+
+    public boolean restartWanted() { return restart; }
     int ticks;
     MemorySegment hwnd, icon = NULL;
     Nid nid;
@@ -44,12 +59,28 @@ public final class WinTray implements Tray {
             add();
             var timer = (long) SetTimer.invokeExact(hwnd, 1L, PERIOD_MILLIS, NULL);
             updates.checkQuietly();
+            journaling.start(this::alert, () -> post(SAMPLED));
+            autoTrim.start(() -> post(SAMPLED));
             var msg = a.allocate(48, 8);
             while ((int) GetMessageW.invokeExact(msg, NULL, 0, 0) > 0) {
                 var done = (long) DispatchMessageW.invokeExact(msg);
             }
-            if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
         } catch (Throwable t) { throw fail(t); }
+    }
+
+    /// From the journal thread.
+    void alert(Alert a) {
+        alerts.add(a);
+        post(ALERT);
+    }
+
+    void post(int message) {
+        try { var posted = (int) PostMessageW.invokeExact(hwnd, message, 0L, 0L); }
+        catch (Throwable t) { throw fail(t); }
+    }
+
+    void showAlerts() {
+        for (Alert a; (a = alerts.poll()) != null; ) nid.balloon(a.title(), a.detail()).send(NIM_MODIFY, NIF_INFO | NIF_SHOWTIP);
     }
 
     /// From the update thread: close the window, then start the new exe once the loop has ended.
@@ -58,10 +89,14 @@ public final class WinTray implements Tray {
         quitRunning();
     }
 
-    public static void quitRunning() {
+    public static void testAlert() { send(TEST_ALERT); }
+
+    public static void quitRunning() { send(WM_CLOSE); }
+
+    static void send(int message) {
         try (var a = Arena.ofConfined()) {
             var w = running(a);
-            if (!w.equals(NULL)) { var posted = (int) PostMessageW.invokeExact(w, WM_CLOSE, 0L, 0L); }
+            if (!w.equals(NULL)) { var posted = (int) PostMessageW.invokeExact(w, message, 0L, 0L); }
         } catch (Throwable t) { throw fail(t); }
     }
 
@@ -92,6 +127,9 @@ public final class WinTray implements Tray {
             switch (msg) {
                 case CALLBACK -> callback((int) (l & 0xFFFF), (short) w, (short) (w >> 16));
                 case WM_TIMER -> tick();
+                case ALERT -> showAlerts();
+                case TEST_ALERT -> System.out.println("test alert accepted by Windows: " + nid.balloon("rammon", "This is a test alert.").send(NIM_MODIFY, NIF_INFO | NIF_SHOWTIP));
+                case SAMPLED -> ticksToTrim = TRIM_AFTER_TICKS;
                 case WM_SETTINGCHANGE, WM_DISPLAYCHANGE, WM_DPICHANGED -> refresh();
                 case WM_ENDSESSION -> { if (w != 0) nid.send(NIM_DELETE, 0); }
                 case WM_CLOSE -> { var destroyed = (int) DestroyWindow.invokeExact(h); }
@@ -107,7 +145,7 @@ public final class WinTray implements Tray {
         if (menuOpen || System.nanoTime() - menuClosedAt < 300_000_000L) return;
         menuOpen = true;
         refresh();
-        var chosen = TrayMenu.show(hwnd, shown, updates.available() ? updates.label() : null, x, y);
+        var chosen = TrayMenu.show(hwnd, shown, updates.available() ? updates.label() : null, journaling.on(), autoTrim.on(), x, y);
         menuOpen = false;
         menuClosedAt = System.nanoTime();
         ticksToTrim = TRIM_AFTER_TICKS;
@@ -116,6 +154,9 @@ public final class WinTray implements Tray {
             case TrayMenu.RESOURCE_MONITOR -> TrayMenu.open("resmon.exe");
             case TrayMenu.EXIT -> { var destroyed = (int) DestroyWindow.invokeExact(hwnd); }
             case TrayMenu.UPDATE -> updates.act(this::requestRestart);
+            case TrayMenu.ALERTS -> TrayMenu.open(journaling.alerts().toString());
+            case TrayMenu.JOURNAL -> journaling.toggle();
+            case TrayMenu.AUTOTRIM -> autoTrim.toggle();
             default -> nid.send(NIM_SETFOCUS, 0);
         }
     }

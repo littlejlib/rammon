@@ -23,6 +23,11 @@ final class Win32 {
 
     static final MethodHandle
         GetModuleHandleW = fn(KERNEL32, "GetModuleHandleW", P, P),
+        OpenProcess = fn(KERNEL32, "OpenProcess", P, I, I, I),
+        K32EmptyWorkingSet = fn(KERNEL32, "K32EmptyWorkingSet", I, P),
+        CloseHandle = fn(KERNEL32, "CloseHandle", I, P),
+        GetForegroundWindow = fn(USER32, "GetForegroundWindow", P),
+        GetWindowThreadProcessId = fn(USER32, "GetWindowThreadProcessId", I, P, P),
         K32GetPerformanceInfo = fn(KERNEL32, "K32GetPerformanceInfo", I, P, I),
         SetProcessWorkingSetSize = fn(KERNEL32, "SetProcessWorkingSetSize", I, P, L, L),
         RegisterClassExW = fn(USER32, "RegisterClassExW", JAVA_SHORT, P),
