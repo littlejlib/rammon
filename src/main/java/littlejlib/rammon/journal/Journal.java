@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
-/** tick() every 10 minutes records, checks and returns only newly raised alerts. */
+/** tick() every 30 minutes records, checks and returns only newly raised alerts. */
 public final class Journal {
 
     static final int APPS_KEPT = 25;

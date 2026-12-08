@@ -4,14 +4,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 /** Reads the JSON the journal writes: objects, arrays, strings, whole numbers. */
-final class Json {
+public final class Json {
 
     final String text;
     int at;
 
     Json(String text) { this.text = text; }
 
-    static Object parse(String text) { return new Json(text).value(); }
+    public static Object parse(String text) { return new Json(text).value(); }
 
     static String quote(String s) {
         var out = new StringBuilder("\"");

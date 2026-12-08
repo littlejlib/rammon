@@ -22,7 +22,7 @@ enum Shell implements CssClass {
         return div(cls(app),
             header(Crumbs.view(state), div(cls(status), state.status)),
             div(cls(stage), Treemap.view(state, current), SideList.view(state, current)),
-            footer("Arrows choose · Enter opens · Backspace goes back · 1-9 open from the list · Home all · P pause · R refresh. "
+            footer("Arrows choose · Enter opens · Backspace goes back · 1-9 open from the list · Home all · P pause · R refresh · N name browser pages. "
                 + "Apps show their own memory in RAM now; shared memory is a block of its own."));
     }
 

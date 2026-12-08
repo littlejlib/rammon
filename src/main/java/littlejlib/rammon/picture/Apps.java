@@ -14,7 +14,10 @@ final class Apps {
     static final long SMALL = 40L << 20;
     static final Set<String> HOSTED = Set.of("msedgewebview2.exe", "conhost.exe");
 
-    static Node group(List<ProcessInfo> processes, Function<ProcessInfo, String> role) {
+    static Node group(List<ProcessInfo> all, Function<ProcessInfo, String> role, Map<Long, String> sessions) {
+        var trees = Sessions.trees(all, sessions);
+        var inSessions = trees.values().stream().flatMap(List::stream).map(ProcessInfo::pid).collect(Collectors.toSet());
+        var processes = all.stream().filter(p -> !inSessions.contains(p.pid())).toList();
         var byPid = processes.stream().collect(Collectors.toMap(ProcessInfo::pid, p -> p, (a, b) -> a));
         var apps = processes.stream().collect(Collectors.groupingBy(p -> owner(p, byPid).name()));
         var nodes = new ArrayList<Node>();
@@ -23,6 +26,15 @@ final class Apps {
             var app = app(name, members, role);
             (app.bytes() < SMALL ? small : nodes).add(app);
         });
+        if (!trees.isEmpty()) {
+            var claude = new ArrayList<>(Sessions.nodes(trees, sessions));
+            nodes.removeIf(n -> {
+                if (!n.label().equals(Sessions.APP)) return false;
+                claude.add(Node.leaf("other claude processes", n.bytes(), APPS, n.note()));
+                return true;
+            });
+            nodes.add(Node.group(Sessions.APP, APPS, trees.size() + " sessions", claude));
+        }
         if (!small.isEmpty()) nodes.add(Node.group(small.size() + " small apps", APPS,
             "each under " + (SMALL >> 20) + " MB", small));
         return Node.group("Apps", APPS, "memory each app holds for itself", nodes);

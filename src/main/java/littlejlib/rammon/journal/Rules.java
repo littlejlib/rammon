@@ -46,7 +46,7 @@ final class Rules {
 
     static Optional<Alert> low(List<Sample> history, Sample now) {
         var recent = history.stream().filter(s -> Duration.between(s.time(), now.time()).toMinutes() <= 65).toList();
-        if (recent.size() < 6 || !recent.stream().allMatch(s -> s.available() < s.total() * 8 / 100)) return Optional.empty();
+        if (recent.size() < 3 || Duration.between(recent.getFirst().time(), now.time()).toMinutes() < 50 || !recent.stream().allMatch(s -> s.available() < s.total() * 8 / 100)) return Optional.empty();
         var biggest = now.apps().stream().limit(3).map(a -> a.name() + " " + of(a.privateBytes())).toList();
         return Optional.of(new Alert("low", TOO_MUCH_OPEN, "RAM has been nearly full for a while",
             of(now.available()) + " of " + of(now.total()) + " is available.",

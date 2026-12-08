@@ -9,8 +9,8 @@ import static littlejlib.rammon.journal.Size.*;
 /** An app that gained 1.5 GB over some five hours, with no extra processes and hardly ever falling: likely a leak, not use. */
 final class Growth {
 
-    static final int MIN_SAMPLES = 24;
-    static final long MIN_MINUTES = 330, GAIN = 3 * GB / 2;
+    static final int MIN_SAMPLES = 10;
+    static final long MIN_MINUTES = 300, GAIN = 3 * GB / 2;
 
     static List<Alert> check(List<Sample> history) {
         var now = history.getLast();

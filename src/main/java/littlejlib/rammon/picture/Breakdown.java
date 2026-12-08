@@ -3,6 +3,7 @@ package littlejlib.rammon.picture;
 import littlejlib.rammon.journal.ProcessInfo;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import static littlejlib.rammon.picture.Kind.*;
@@ -13,8 +14,12 @@ public final class Breakdown {
     static final String COMPRESSION = "Memory Compression";
 
     public static Node of(PhysicalMemory m, List<ProcessInfo> processes, Function<ProcessInfo, String> role) {
+        return of(m, processes, role, Map.of());
+    }
+
+    public static Node of(PhysicalMemory m, List<ProcessInfo> processes, Function<ProcessInfo, String> role, Map<Long, String> sessions) {
         var compressed = processes.stream().filter(p -> p.name().equals(COMPRESSION)).mapToLong(ProcessInfo::workingSet).sum();
-        var apps = Apps.group(processes.stream().filter(p -> p.pid() != 0 && !p.name().equals(COMPRESSION)).toList(), role);
+        var apps = Apps.group(processes.stream().filter(p -> p.pid() != 0 && !p.name().equals(COMPRESSION)).toList(), role, sessions);
         var windows = Node.group("Windows and drivers", WINDOWS, "in no app list", List.of(
             Node.leaf("Kernel, stays in RAM", m.nonPagedPool(), WINDOWS, "non-paged pool"),
             Node.leaf("Kernel, pageable", m.pagedPoolResident(), WINDOWS, "paged pool in RAM"),

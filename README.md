@@ -49,7 +49,7 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 
 ## Journal and alerts
 
-- Every 10 minutes rammon notes memory figures and the largest apps (names and sizes only; no command lines, window titles or paths) in `~/littlejlib/rammon/journal`, kept 30 days. Nothing leaves your PC. Switch it off from the tray menu.
+- Every 30 minutes rammon notes memory figures and the largest apps (names and sizes only; no command lines, window titles or paths) in `~/littlejlib/rammon/journal`, kept 7 days. Nothing leaves your PC. Switch it off from the tray menu.
 - It shows a notification when something looks wrong: memory held by Windows or drivers climbing or high, too many security tokens, RAM nearly full for an hour, or one app growing for hours. Each alert saves a plain-language file with the evidence in `~/littlejlib/rammon/alerts`. The tray icon also gets an orange dot, and the menu shows the alert at the top, until you open it, so Do Not Disturb cannot hide it.
 - `rammon report` prints a written summary of the last 24 hours, for you or an AI assistant.
 
@@ -58,6 +58,13 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 `rammon map` draws all of installed RAM as one picture: apps, Windows and drivers, cache and free. Apps are measured by private working set. Also in the tray menu.
 
 `rammon web` opens a live, zoomable map of all your RAM in the browser, served only to this computer and read-only; it stops itself a few minutes after you close the page.
+
+![The live map, shown here with invented data](docs/map-live.png)
+
+![The saved picture from `rammon map`, invented data](docs/map.png)
+
+- In `rammon web`, Claude Code sessions appear by their session names, each with the programs it started (shown only on the live page, never saved).
+- Press `N` there to name browser pages and extensions per process. This needs [cdpgate](https://github.com/cdpai/gate) (`cdpg`) and one line, your browser profile's name, in `~/littlejlib/rammon/browser-profile.txt`; cdpgate asks you to approve. Without it, browser processes are shown by type.
 
 ## Idle trim
 

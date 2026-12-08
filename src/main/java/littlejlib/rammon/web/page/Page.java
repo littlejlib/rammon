@@ -57,9 +57,23 @@ public final class Page {
                 state.paused = false;
                 load();
             }
+            case "n", "N" -> namePages();
             default -> known = number(key);
         }
         if (known) e.preventDefault();
+    }
+
+    /** On request only: cdpgate may ask the user to approve first. */
+    static void namePages() {
+        app.update(() -> state.status = "naming browser pages: approve the cdpgate window if it appears…");
+        var request = new XMLHttpRequest();
+        request.open("GET", "pages");
+        request.setOnReadyStateChange(() -> {
+            if (request.getReadyState() != XMLHttpRequest.DONE) return;
+            app.update(() -> state.status = request.getResponseText());
+            Window.setTimeout(Page::load, 4000);
+        });
+        request.send();
     }
 
     static boolean number(String key) {

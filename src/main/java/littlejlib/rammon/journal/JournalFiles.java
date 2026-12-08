@@ -17,7 +17,7 @@ import static java.nio.file.StandardOpenOption.CREATE;
 /** One JSON-lines file per UTC day under dir/journal. */
 final class JournalFiles {
 
-    static final int KEEP_DAYS = 30;
+    static final int KEEP_DAYS = 7;
 
     final Path dir;
 

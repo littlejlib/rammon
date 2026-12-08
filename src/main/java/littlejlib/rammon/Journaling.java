@@ -9,10 +9,10 @@ import java.time.Instant;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
 
-/// Runs the journal in the resident app: a sample every 10 minutes off the UI thread, unless switched off.
+/// Runs the journal in the resident app: a sample every 30 minutes off the UI thread, unless switched off.
 public final class Journaling {
 
-    static final long FIRST_SECONDS = 30, PERIOD_SECONDS = 600;
+    static final long FIRST_SECONDS = 30, PERIOD_SECONDS = 1800;
 
     final Journal journal;
     final Path dir = Journal.defaultDir(), off = dir.resolve("journal.off");

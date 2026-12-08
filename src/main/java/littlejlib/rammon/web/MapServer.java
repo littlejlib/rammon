@@ -3,6 +3,7 @@ package littlejlib.rammon.web;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import littlejlib.rammon.picture.Node;
+import littlejlib.rammon.picture.win.BrowserPages;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,6 +14,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -39,6 +41,7 @@ public final class MapServer {
         try { server = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 16); }
         catch (IOException e) { throw new UncheckedIOException(e); }
         host = "127.0.0.1:" + server.getAddress().getPort();
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/", this::handle);
         server.start();
     }
@@ -64,7 +67,8 @@ public final class MapServer {
             }
             lastRequest = System.nanoTime();
             var name = path.substring(prefix.length());
-            if (name.equals("data")) reply(x, "application/json; charset=utf-8", TreeJson.of(snapshot.get()).getBytes(UTF_8));
+            if (name.equals("pages")) reply(x, "text/plain; charset=utf-8", BrowserPages.name().getBytes(UTF_8));
+            else if (name.equals("data")) reply(x, "application/json; charset=utf-8", TreeJson.of(snapshot.get()).getBytes(UTF_8));
             else if (FILES.containsKey(name)) file(x, FILES.get(name));
             else x.sendResponseHeaders(404, -1);
         }
