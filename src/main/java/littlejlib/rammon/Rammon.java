@@ -73,6 +73,7 @@ public final class Rammon {
         var restart = false;
         try (var only = OneInstance.take()) {
             if (only == null) return;
+            ErrorLog.takeStandardError();
             var tray = new WinTray(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
             tray.run(new WinMemoryProbe());
             restart = tray.restartWanted();

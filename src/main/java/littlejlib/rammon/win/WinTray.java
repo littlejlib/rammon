@@ -115,7 +115,8 @@ public final class WinTray implements Tray {
     static void startMap() throws java.io.IOException {
         var exe = JrApp.exe();
         if (exe.isPresent()) new ProcessBuilder(exe.get().toString(), "web")
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.appendTo(ErrorLog.file())).start();
     }
 
     public static void testAlert() { send(TEST_ALERT); }

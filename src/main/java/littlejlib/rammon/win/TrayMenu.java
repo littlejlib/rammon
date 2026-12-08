@@ -50,8 +50,9 @@ final class TrayMenu {
 
     static boolean open(String program, String parameters) throws Throwable {
         try (var a = Arena.ofConfined()) {
+            var args = parameters == null ? NULL : wide(a, parameters);
             var result = (MemorySegment) ShellExecuteW.invokeExact(NULL, wide(a, "open"), wide(a, program),
-                parameters == null ? NULL : wide(a, parameters), NULL, 1);
+                args, NULL, 1);
             return result.address() > 32;
         }
     }
