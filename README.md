@@ -23,11 +23,11 @@ Measured on one Windows 11 PC (x64, 15.4 GB RAM), side by side with RamIcon 2.6.
 
 | | rammon | RamIcon 2.6.0 |
 |---|---|---|
-| Private bytes (committed to the process) | 16–20 MB | 22–27 MB |
-| Private working set (its own RAM in use) | 3–7 MB | 11–15 MB |
-| Working set (including shared pages) | 6–11 MB | 48–52 MB |
-| CPU time per 5 minutes | 0.47 s | 0.52 s |
-| File on disk | 17.4 MB, self-contained (7.1 MB zipped) | 39 KB, needs .NET |
+| Private bytes (committed to the process) | 21–24 MB | 22–27 MB |
+| Private working set (its own RAM in use) | 2–6 MB | 11–15 MB |
+| Working set (including shared pages) | 5–9 MB | 48–52 MB |
+| Download | 660 KB launcher, then 5.1 MB library on first run and on update | |
+| On disk | 12.7 MB library plus launcher, no Java needed | 39 KB, needs .NET |
 
 rammon hands unused pages back to Windows shortly after start and after the menu closes, which is part of why its working set is low.
 
