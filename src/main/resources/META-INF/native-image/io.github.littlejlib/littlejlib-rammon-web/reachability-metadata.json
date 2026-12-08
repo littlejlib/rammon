@@ -1,0 +1,8 @@
+{
+  "resources": [
+    { "glob": "META-INF/services/com.sun.net.httpserver.spi.HttpServerProvider" },
+    { "glob": "littlejlib/rammon/web/*.html" },
+    { "glob": "littlejlib/rammon/web/*.css" },
+    { "glob": "littlejlib/rammon/web/*.js" }
+  ]
+}

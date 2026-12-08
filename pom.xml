@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-rammon</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
     <name>rammon</name>
     <description>A tray icon that shows RAM use as a 2-digit number.</description>
     <url>https://github.com/littlejlib/rammon</url>
@@ -17,12 +17,36 @@
 
     <dependencies>
         <dependency><groupId>io.github.jarrunner</groupId><artifactId>jr-apputils</artifactId><version>1.2</version></dependency>
+        <!-- The browser page of `rammon web`: compiled to JavaScript by TeaVM, none of these go into the jar. -->
+        <dependency><groupId>io.github.luvml</groupId><artifactId>luvtea-dom</artifactId><version>2.6</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.teavm</groupId><artifactId>teavm-classlib</artifactId><version>0.17.0</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.teavm</groupId><artifactId>teavm-jso</artifactId><version>0.17.0</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.teavm</groupId><artifactId>teavm-jso-apis</artifactId><version>0.17.0</version><scope>provided</scope></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
     </dependencies>
 
     <build>
         <plugins>
             <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
+            <plugin>
+                <groupId>org.teavm</groupId>
+                <artifactId>teavm-maven-plugin</artifactId>
+                <version>0.17.0</version>
+                <executions><execution>
+                    <goals><goal>compile</goal></goals>
+                    <phase>process-classes</phase>
+                    <configuration>
+                        <targetType>JAVASCRIPT</targetType>
+                        <mainClass>littlejlib.rammon.web.page.Page</mainClass>
+                        <targetDirectory>${project.build.outputDirectory}/littlejlib/rammon/web</targetDirectory>
+                        <targetFileName>page.js</targetFileName>
+                        <minifying>true</minifying>
+                        <optimizationLevel>ADVANCED</optimizationLevel>
+                        <jsModuleType>UMD</jsModuleType>
+                        <stopOnErrors>true</stopOnErrors>
+                    </configuration>
+                </execution></executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

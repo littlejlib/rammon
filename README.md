@@ -45,7 +45,7 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 
 ## Keyboard
 
-`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `P` RAM picture, `V` idle trim, `F` alerts folder, `J` journal, `U` update, `X` exit.
+`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `P` RAM picture, `M` live map, `V` idle trim, `F` alerts folder, `J` journal, `U` update, `X` exit.
 
 ## Journal and alerts
 
@@ -56,6 +56,8 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 ## RAM picture
 
 `rammon map` draws all of installed RAM as one picture: apps, Windows and drivers, cache and free. Apps are measured by private working set. Also in the tray menu.
+
+`rammon web` opens a live, zoomable map of all your RAM in the browser, served only to this computer and read-only; it stops itself a few minutes after you close the page.
 
 ## Idle trim
 
@@ -76,6 +78,7 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    Reports RAM before, after, and N seconds later (default 10).
   rammon report                    markdown summary of the last 24 hours of samples
   rammon map [--no-open]           draw all installed RAM as one SVG picture
+  rammon web [--no-open]           live RAM map in the browser, this computer only
   rammon audio                     is any program playing or recording sound
   rammon test-alert                show a sample notification from the running tray
                                    The tray also trims Vivaldi by itself after 3 minutes out of front

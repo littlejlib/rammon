@@ -11,6 +11,8 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
   rammon report                    markdown summary of the last 24 hours of samples
   rammon map [--no-open]           draw all installed RAM as one SVG picture (apps by private working set,
                                    Windows and drivers, cache, free), print its path and open it
+  rammon web [--no-open]           live, zoomable RAM map in the browser, this computer only; prints its address
+                                   and runs until the page has been closed for 5 minutes
   rammon audio                     is any program playing or recording sound
   rammon test-alert                show a sample notification from the running tray
                                    The tray also trims Vivaldi by itself after 3 minutes out of front

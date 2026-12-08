@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Squarified treemap layout (Bruls, Huizing, van Wijk). Nodes come sorted, largest first. */
-final class Squarify {
+public final class Squarify {
 
-    static List<Rect> layout(List<Node> nodes, Rect area) {
+    public static List<Rect> layout(List<Node> nodes, Rect area) {
         var total = nodes.stream().mapToLong(Node::bytes).sum();
         var out = new ArrayList<Rect>(nodes.size());
         var free = area;

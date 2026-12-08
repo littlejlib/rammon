@@ -23,8 +23,8 @@ final class Apps {
             var app = app(name, members, role);
             (app.bytes() < SMALL ? small : nodes).add(app);
         });
-        if (!small.isEmpty()) nodes.add(Node.leaf(small.size() + " small apps", small.stream().mapToLong(Node::bytes).sum(), APPS,
-            "each under " + (SMALL >> 20) + " MB"));
+        if (!small.isEmpty()) nodes.add(Node.group(small.size() + " small apps", APPS,
+            "each under " + (SMALL >> 20) + " MB", small));
         return Node.group("Apps", APPS, "memory each app holds for itself", nodes);
     }
 

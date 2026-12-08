@@ -9,7 +9,7 @@ import static littlejlib.rammon.win.Win32.*;
 /// A native popup menu: arrows, Enter, Esc and the underlined single letter all work.
 final class TrayMenu {
 
-    static final int TASK_MANAGER = 1, RESOURCE_MONITOR = 2, EXIT = 3, UPDATE = 4, ALERTS = 5, JOURNAL = 6, AUTOTRIM = 7, UNSEEN = 8, PICTURE = 9;
+    static final int TASK_MANAGER = 1, RESOURCE_MONITOR = 2, EXIT = 3, UPDATE = 4, ALERTS = 5, JOURNAL = 6, AUTOTRIM = 7, UNSEEN = 8, PICTURE = 9, MAP = 10;
     static final int GRAYED = 0x1, SEPARATOR = 0x800, FLAGS = 0x2 | 0x20 | 0x100;
 
     /// The chosen item, or 0.
@@ -25,6 +25,7 @@ final class TrayMenu {
             item(a, menu, 0, TASK_MANAGER, "&Task Manager");
             item(a, menu, 0, RESOURCE_MONITOR, "&Resource Monitor");
             item(a, menu, 0, PICTURE, "RAM &picture");
+            item(a, menu, 0, MAP, "RAM &map, live in the browser");
             item(a, menu, SEPARATOR, 0, "");
             item(a, menu, 0, AUTOTRIM, autoTrim ? "Idle trim of &Vivaldi is on, turn off" : "Idle trim of &Vivaldi is off, turn on");
             item(a, menu, 0, ALERTS, "Alerts &folder");

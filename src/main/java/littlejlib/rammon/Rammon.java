@@ -5,10 +5,13 @@ import littlejlib.rammon.cli.*;
 import littlejlib.rammon.journal.Journal;
 import littlejlib.rammon.journal.win.*;
 import littlejlib.rammon.win.*;
+import littlejlib.rammon.web.MapServer;
+import littlejlib.rammon.picture.win.WinRamPicture;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -42,6 +45,7 @@ public final class Rammon {
                 case "trim" -> { return trim(rest, json); }
                 case "report" -> System.out.println(journal().report(Instant.now()));
                 case "map" -> System.out.println(WinTray.picture(!rest.contains("--no-open")));
+                case "web" -> web(!rest.contains("--no-open"));
                 case "install" -> { return install(rest.contains("--startup")); }
                 case "uninstall" -> {
                     WinTray.quitRunning();
@@ -74,6 +78,15 @@ public final class Rammon {
             restart = tray.restartWanted();
         }
         if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
+    }
+
+    /// Serves the live map until no page has asked for it for a while. The address carries a secret: print it, never log it.
+    static void web(boolean open) throws InterruptedException {
+        var server = new MapServer(WinRamPicture::snapshot);
+        System.out.println(server.address());
+        System.out.flush();
+        if (open) WinTray.browse(server.address().toString());
+        server.awaitIdle(Duration.ofMinutes(5));
     }
 
     /// Takes `flag value` out of the arguments.

@@ -106,6 +106,18 @@ public final class WinTray implements Tray {
         return file;
     }
 
+    public static void browse(String address) {
+        try { TrayMenu.open(address); }
+        catch (Throwable t) { throw fail(t); }
+    }
+
+    /// The map server is its own process, so the tray stays small.
+    static void startMap() throws java.io.IOException {
+        var exe = JrApp.exe();
+        if (exe.isPresent()) new ProcessBuilder(exe.get().toString(), "web")
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+    }
+
     public static void testAlert() { send(TEST_ALERT); }
 
     public static void quitRunning() { send(WM_CLOSE); }
@@ -173,6 +185,7 @@ public final class WinTray implements Tray {
             case TrayMenu.TASK_MANAGER -> TrayMenu.open("taskmgr.exe");
             case TrayMenu.RESOURCE_MONITOR -> TrayMenu.open("resmon.exe");
             case TrayMenu.PICTURE -> Thread.ofPlatform().daemon().start(() -> picture(true));
+            case TrayMenu.MAP -> startMap();
             case TrayMenu.EXIT -> { var destroyed = (int) DestroyWindow.invokeExact(hwnd); }
             case TrayMenu.UPDATE -> updates.act(this::requestRestart);
             case TrayMenu.ALERTS, TrayMenu.UNSEEN -> {
