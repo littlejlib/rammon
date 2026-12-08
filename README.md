@@ -31,6 +31,18 @@ Measured on one Windows 11 PC (x64, 15.4 GB RAM), side by side with RamIcon 2.6.
 
 rammon hands unused pages back to Windows shortly after start and after the menu closes, which is part of why its working set is low.
 
+## Startup time
+
+20 launches of each, alternating, on the same PC (Ryzen 7 5800H). Timed from process launch until Windows has the tray icon. These are warm starts; a first start right after boot reads from disk and takes longer.
+
+| | rammon | RamIcon 2.6.0 |
+|---|---|---|
+| Launch to tray icon, median | 240 ms | 620 ms |
+| Range | 160–277 ms | 567–767 ms |
+| CPU time used to get there, median | 78 ms | 516 ms |
+
+The program itself starts fast: `rammon stats` (launcher, native library, one reading, exit) takes 54 ms from launch to exit. Most of the tray figure is spent after that, creating and registering the icon.
+
 ## Keyboard
 
 `Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `X` exit.
