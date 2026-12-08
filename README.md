@@ -45,13 +45,17 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 
 ## Keyboard
 
-`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `V` idle trim, `F` alerts folder, `J` journal, `U` update, `X` exit.
+`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `P` RAM picture, `V` idle trim, `F` alerts folder, `J` journal, `U` update, `X` exit.
 
 ## Journal and alerts
 
 - Every 10 minutes rammon notes memory figures and the largest apps (names and sizes only; no command lines, window titles or paths) in `~/littlejlib/rammon/journal`, kept 30 days. Nothing leaves your PC. Switch it off from the tray menu.
 - It shows a notification when something looks wrong: memory held by Windows or drivers climbing or high, too many security tokens, RAM nearly full for an hour, or one app growing for hours. Each alert saves a plain-language file with the evidence in `~/littlejlib/rammon/alerts`. The tray icon also gets an orange dot, and the menu shows the alert at the top, until you open it, so Do Not Disturb cannot hide it.
 - `rammon report` prints a written summary of the last 24 hours, for you or an AI assistant.
+
+## RAM picture
+
+`rammon map` draws all of installed RAM as one picture: apps, Windows and drivers, cache and free. Apps are measured by private working set. Also in the tray menu.
 
 ## Idle trim
 
@@ -71,6 +75,7 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    <app> is a name from `rammon top`. Run with --dry-run first. Do not trim during a call.
                                    Reports RAM before, after, and N seconds later (default 10).
   rammon report                    markdown summary of the last 24 hours of samples
+  rammon map [--no-open]           draw all installed RAM as one SVG picture
   rammon audio                     is any program playing or recording sound
   rammon test-alert                show a sample notification from the running tray
                                    The tray also trims Vivaldi by itself after 3 minutes out of front

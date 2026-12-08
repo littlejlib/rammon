@@ -41,6 +41,7 @@ public final class Rammon {
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
                 case "trim" -> { return trim(rest, json); }
                 case "report" -> System.out.println(journal().report(Instant.now()));
+                case "map" -> System.out.println(WinTray.picture(!rest.contains("--no-open")));
                 case "install" -> { return install(rest.contains("--startup")); }
                 case "uninstall" -> {
                     WinTray.quitRunning();

@@ -3,6 +3,9 @@ package littlejlib.rammon.win;
 import jarrunner.jr.apputils.JrApp;
 import littlejlib.rammon.*;
 import littlejlib.rammon.journal.Alert;
+import littlejlib.rammon.journal.Journal;
+import littlejlib.rammon.picture.win.WinRamPicture;
+import java.nio.file.Path;
 
 import java.lang.foreign.*;
 import java.lang.invoke.*;
@@ -94,6 +97,15 @@ public final class WinTray implements Tray {
         quitRunning();
     }
 
+    /// Writes a picture of all RAM and, if asked, shows it; Edge when nothing is registered for SVG.
+    public static Path picture(boolean show) {
+        var file = WinRamPicture.write(Journal.defaultDir().resolve("pictures"));
+        try {
+            if (show && !TrayMenu.open(file.toString())) TrayMenu.open("msedge.exe", "\"" + file + "\"");
+        } catch (Throwable t) { throw fail(t); }
+        return file;
+    }
+
     public static void testAlert() { send(TEST_ALERT); }
 
     public static void quitRunning() { send(WM_CLOSE); }
@@ -160,6 +172,7 @@ public final class WinTray implements Tray {
         switch (chosen) {
             case TrayMenu.TASK_MANAGER -> TrayMenu.open("taskmgr.exe");
             case TrayMenu.RESOURCE_MONITOR -> TrayMenu.open("resmon.exe");
+            case TrayMenu.PICTURE -> Thread.ofPlatform().daemon().start(() -> picture(true));
             case TrayMenu.EXIT -> { var destroyed = (int) DestroyWindow.invokeExact(hwnd); }
             case TrayMenu.UPDATE -> updates.act(this::requestRestart);
             case TrayMenu.ALERTS, TrayMenu.UNSEEN -> {

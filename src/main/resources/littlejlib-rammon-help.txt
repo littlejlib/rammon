@@ -9,6 +9,8 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    <app> is a name from `rammon top`. Run with --dry-run first. Do not trim during a call.
                                    Reports RAM before, after, and N seconds later (default 10).
   rammon report                    markdown summary of the last 24 hours of samples
+  rammon map [--no-open]           draw all installed RAM as one SVG picture (apps by private working set,
+                                   Windows and drivers, cache, free), print its path and open it
   rammon audio                     is any program playing or recording sound
   rammon test-alert                show a sample notification from the running tray
                                    The tray also trims Vivaldi by itself after 3 minutes out of front
