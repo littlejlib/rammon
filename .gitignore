@@ -1,0 +1,14 @@
+prp/
+.claude/
+CLAUDE.md
+target/
+shade/
+dist/
+ci-out/
+credentials.json
+*.key
+*.pem
+*.p12
+*.log
+*.jar
+*.local.cmd

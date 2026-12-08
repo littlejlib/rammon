@@ -1,0 +1,35 @@
+# Builds the Windows native exe with Oracle GraalVM; a v* tag also publishes it as a release.
+name: Native
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with: { distribution: graalvm, java-version: '25', cache: maven, github-token: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: Test and build the native exe
+        run: mvn -B -Pnative package
+      - name: Smoke test the exe
+        shell: pwsh
+        run: |
+          $p = Start-Process target\rammon.exe '--stats' -Wait -PassThru -RedirectStandardOutput stats.txt -RedirectStandardError err.txt
+          Get-Content stats.txt, err.txt
+          if ($p.ExitCode -ne 0 -or -not (Select-String -Quiet '^RAM \d+%' stats.txt)) { exit 1 }
+          $p = Start-Process target\rammon.exe '--render icons' -Wait -PassThru -RedirectStandardError err.txt
+          Get-Content err.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: rammon-windows-x64, path: target/rammon.exe }
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: gh release create ${{ github.ref_name }} target/rammon.exe --generate-notes
+        env: { GH_TOKEN: '${{ github.token }}' }

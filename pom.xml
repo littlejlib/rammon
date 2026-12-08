@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>io.github.littlejlib</groupId>
+    <artifactId>littlejlib-rammon</artifactId>
+    <version>0.1-SNAPSHOT</version>
+    <name>rammon</name>
+    <description>A tray icon that shows RAM use as a 2-digit number.</description>
+    <url>https://github.com/littlejlib/rammon</url>
+    <licenses><license><name>Apache License, Version 2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>25</maven.compiler.release>
+        <main.class>littlejlib.rammon.Rammon</main.class>
+        <native.plugin.version>1.1.18</native.plugin.version>
+        <native.optimization>2</native.optimization>
+    </properties>
+    <dependencies>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifest><mainClass>${main.class}</mainClass></manifest>
+                        <manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+    <profiles>
+        <profile>
+            <id>native</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <version>${native.plugin.version}</version>
+                        <executions>
+                            <execution><id>build-native</id><phase>package</phase><goals><goal>compile-no-fork</goal></goals></execution>
+                        </executions>
+                        <configuration>
+                            <imageName>rammon</imageName>
+                            <mainClass>${main.class}</mainClass>
+                            <metadataRepository><enabled>false</enabled></metadataRepository>
+                            <buildArgs>
+                                <buildArg>-O${native.optimization}</buildArg>
+                                <buildArg>--exact-reachability-metadata</buildArg>
+                                <buildArg>--enable-native-access=ALL-UNNAMED</buildArg>
+                                <buildArg>-R:MaxHeapSize=32m</buildArg>
+                                <buildArg>-H:NativeLinkerOption=/SUBSYSTEM:WINDOWS</buildArg>
+                                <buildArg>-H:NativeLinkerOption=/ENTRY:mainCRTStartup</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

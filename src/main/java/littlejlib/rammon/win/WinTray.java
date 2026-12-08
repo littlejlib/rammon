@@ -1,0 +1,134 @@
+package littlejlib.rammon.win;
+
+import littlejlib.rammon.*;
+
+import java.lang.foreign.*;
+import java.lang.invoke.*;
+
+import static littlejlib.rammon.win.Nid.*;
+import static littlejlib.rammon.win.Win32.*;
+
+/// One thread: a hidden top-level window, its message loop and a timer. The window is not
+/// message-only, which would never hear Explorer's TaskbarCreated broadcast.
+public final class WinTray implements Tray {
+
+    static final String CLASS = "littlejlib.rammon";
+    static final int CALLBACK = 0x8001, WM_DESTROY = 0x2, WM_CLOSE = 0x10, WM_ENDSESSION = 0x16, WM_SETTINGCHANGE = 0x1A,
+        WM_DISPLAYCHANGE = 0x7E, WM_CONTEXTMENU = 0x7B, WM_TIMER = 0x113, WM_DPICHANGED = 0x2E0, NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401;
+    static final int PERIOD_MILLIS = 2000, TRIM_AFTER_TICKS = 5;
+
+    MemoryProbe probe;
+    MemorySegment hwnd, icon = NULL;
+    Nid nid;
+    Display shown;
+    Style style;
+    int taskbarCreated, ticksToTrim = TRIM_AFTER_TICKS;
+    boolean menuOpen;
+    long menuClosedAt;
+
+    @Override public void run(MemoryProbe probe) {
+        this.probe = probe;
+        try (var a = Arena.ofConfined()) {
+            if (!running(a).equals(NULL)) return;
+            var aware = (int) SetProcessDpiAwarenessContext.invokeExact(handle(-4L));
+            taskbarCreated = (int) RegisterWindowMessageW.invokeExact(wide(a, "TaskbarCreated"));
+            hwnd = window(a);
+            nid = new Nid(hwnd, CALLBACK);
+            refresh();
+            add();
+            var timer = (long) SetTimer.invokeExact(hwnd, 1L, PERIOD_MILLIS, NULL);
+            var msg = a.allocate(48, 8);
+            while ((int) GetMessageW.invokeExact(msg, NULL, 0, 0) > 0) {
+                var done = (long) DispatchMessageW.invokeExact(msg);
+            }
+        } catch (Throwable t) { throw fail(t); }
+    }
+
+    public static void quitRunning() {
+        try (var a = Arena.ofConfined()) {
+            var w = running(a);
+            if (!w.equals(NULL)) { var posted = (int) PostMessageW.invokeExact(w, WM_CLOSE, 0L, 0L); }
+        } catch (Throwable t) { throw fail(t); }
+    }
+
+    static MemorySegment running(Arena a) throws Throwable {
+        return (MemorySegment) FindWindowW.invokeExact(wide(a, CLASS), NULL);
+    }
+
+    MemorySegment window(Arena a) throws Throwable {
+        var type = MethodType.methodType(long.class, MemorySegment.class, int.class, long.class, long.class);
+        var target = MethodHandles.lookup().findVirtual(WinTray.class, "proc", type).bindTo(this);
+        var upcall = LINKER.upcallStub(target, FunctionDescriptor.of(L, P, I, L, L), Arena.global());
+        var name = wide(a, CLASS);
+        var module = (MemorySegment) GetModuleHandleW.invokeExact(NULL);
+        var wc = a.allocate(80, 8);
+        wc.set(I, 0, 80);
+        wc.set(P, 8, upcall);
+        wc.set(P, 24, module);
+        wc.set(P, 64, name);
+        if ((short) RegisterClassExW.invokeExact(wc) == 0) throw new IllegalStateException("RegisterClassExW failed");
+        var w = (MemorySegment) CreateWindowExW.invokeExact(0x80, name, name, 0x80000000, 0, 0, 0, 0, NULL, NULL, module, NULL);
+        if (w.equals(NULL)) throw new IllegalStateException("CreateWindowExW failed");
+        return w;
+    }
+
+    long proc(MemorySegment h, int msg, long w, long l) {
+        try {
+            if (msg == taskbarCreated && taskbarCreated != 0) { add(); return 0; }
+            switch (msg) {
+                case CALLBACK -> callback((int) (l & 0xFFFF), (short) w, (short) (w >> 16));
+                case WM_TIMER -> tick();
+                case WM_SETTINGCHANGE, WM_DISPLAYCHANGE, WM_DPICHANGED -> refresh();
+                case WM_ENDSESSION -> { if (w != 0) nid.send(NIM_DELETE, 0); }
+                case WM_CLOSE -> { var destroyed = (int) DestroyWindow.invokeExact(h); }
+                case WM_DESTROY -> { nid.send(NIM_DELETE, 0); PostQuitMessage.invokeExact(0); }
+                default -> { return (long) DefWindowProcW.invokeExact(h, msg, w, l); }
+            }
+        } catch (Throwable t) { t.printStackTrace(); }
+        return 0;
+    }
+
+    void callback(int event, int x, int y) throws Throwable {
+        if (event != NIN_SELECT && event != NIN_KEYSELECT && event != WM_CONTEXTMENU) return;
+        if (menuOpen || System.nanoTime() - menuClosedAt < 300_000_000L) return;
+        menuOpen = true;
+        refresh();
+        var chosen = TrayMenu.show(hwnd, shown, x, y);
+        menuOpen = false;
+        menuClosedAt = System.nanoTime();
+        ticksToTrim = TRIM_AFTER_TICKS;
+        switch (chosen) {
+            case TrayMenu.TASK_MANAGER -> TrayMenu.open("taskmgr.exe");
+            case TrayMenu.RESOURCE_MONITOR -> TrayMenu.open("resmon.exe");
+            case TrayMenu.EXIT -> { var destroyed = (int) DestroyWindow.invokeExact(hwnd); }
+            default -> nid.send(NIM_SETFOCUS, 0);
+        }
+    }
+
+    /// Redraws the icon only when the number or the taskbar changed.
+    void refresh() throws Throwable {
+        var next = Display.of(probe.read());
+        var nextStyle = Style.current();
+        var redraw = shown == null || !nextStyle.equals(style) || !next.number().equals(shown.number()) || next.full() != shown.full();
+        if (!redraw && next.equals(shown)) return;
+        var old = icon;
+        if (redraw) icon = IconPainter.icon(next, nextStyle);
+        shown = next;
+        style = nextStyle;
+        nid.icon(icon).tip(next.tooltip()).send(NIM_MODIFY, NIF_ICON | NIF_TIP | NIF_SHOWTIP);
+        if (redraw && !old.equals(NULL)) { var destroyed = (int) DestroyIcon.invokeExact(old); }
+    }
+
+    void add() {
+        if (nid.send(NIM_ADD, NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP)) nid.send(NIM_SETVERSION, 0);
+    }
+
+    /// Once per quiet stretch, hand the unused pages back to Windows.
+    void tick() throws Throwable {
+        refresh();
+        if (ticksToTrim > 0 && --ticksToTrim == 0) {
+            System.gc();
+            var trimmed = (int) SetProcessWorkingSetSize.invokeExact(handle(-1L), -1L, -1L);
+        }
+    }
+}
