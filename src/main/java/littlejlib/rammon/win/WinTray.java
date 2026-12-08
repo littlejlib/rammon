@@ -42,6 +42,7 @@ public final class WinTray implements Tray {
     MemorySegment hwnd, icon = NULL;
     Nid nid;
     Display shown;
+    String unseen, shownUnseen;
     Style style;
     int taskbarCreated, ticksToTrim = TRIM_AFTER_TICKS;
     boolean menuOpen;
@@ -55,6 +56,7 @@ public final class WinTray implements Tray {
             taskbarCreated = (int) RegisterWindowMessageW.invokeExact(wide(a, "TaskbarCreated"));
             hwnd = window(a);
             nid = new Nid(hwnd, CALLBACK);
+            unseen = journaling.unseen();
             refresh();
             add();
             var timer = (long) SetTimer.invokeExact(hwnd, 1L, PERIOD_MILLIS, NULL);
@@ -79,8 +81,11 @@ public final class WinTray implements Tray {
         catch (Throwable t) { throw fail(t); }
     }
 
-    void showAlerts() {
-        for (Alert a; (a = alerts.poll()) != null; ) nid.balloon(a.title(), a.detail()).send(NIM_MODIFY, NIF_INFO | NIF_SHOWTIP);
+    void showAlerts() throws Throwable {
+        for (Alert a; (a = alerts.poll()) != null; ) {
+            nid.balloon(a.title(), a.detail()).send(NIM_MODIFY, NIF_INFO | NIF_SHOWTIP);
+            mark(a.title());
+        }
     }
 
     /// From the update thread: close the window, then start the new exe once the loop has ended.
@@ -128,7 +133,10 @@ public final class WinTray implements Tray {
                 case CALLBACK -> callback((int) (l & 0xFFFF), (short) w, (short) (w >> 16));
                 case WM_TIMER -> tick();
                 case ALERT -> showAlerts();
-                case TEST_ALERT -> System.out.println("test alert accepted by Windows: " + nid.balloon("rammon", "This is a test alert.").send(NIM_MODIFY, NIF_INFO | NIF_SHOWTIP));
+                case TEST_ALERT -> {
+                    System.out.println("test alert accepted by Windows: " + nid.balloon("rammon", "This is a test alert.").send(NIM_MODIFY, NIF_INFO | NIF_SHOWTIP));
+                    mark("test alert");
+                }
                 case SAMPLED -> ticksToTrim = TRIM_AFTER_TICKS;
                 case WM_SETTINGCHANGE, WM_DISPLAYCHANGE, WM_DPICHANGED -> refresh();
                 case WM_ENDSESSION -> { if (w != 0) nid.send(NIM_DELETE, 0); }
@@ -145,7 +153,7 @@ public final class WinTray implements Tray {
         if (menuOpen || System.nanoTime() - menuClosedAt < 300_000_000L) return;
         menuOpen = true;
         refresh();
-        var chosen = TrayMenu.show(hwnd, shown, updates.available() ? updates.label() : null, journaling.on(), autoTrim.on(), x, y);
+        var chosen = TrayMenu.show(hwnd, shown, unseen, updates.available() ? updates.label() : null, journaling.on(), autoTrim.on(), x, y);
         menuOpen = false;
         menuClosedAt = System.nanoTime();
         ticksToTrim = TRIM_AFTER_TICKS;
@@ -154,7 +162,10 @@ public final class WinTray implements Tray {
             case TrayMenu.RESOURCE_MONITOR -> TrayMenu.open("resmon.exe");
             case TrayMenu.EXIT -> { var destroyed = (int) DestroyWindow.invokeExact(hwnd); }
             case TrayMenu.UPDATE -> updates.act(this::requestRestart);
-            case TrayMenu.ALERTS -> TrayMenu.open(journaling.alerts().toString());
+            case TrayMenu.ALERTS, TrayMenu.UNSEEN -> {
+                TrayMenu.open(journaling.alerts().toString());
+                mark(null);
+            }
             case TrayMenu.JOURNAL -> journaling.toggle();
             case TrayMenu.AUTOTRIM -> autoTrim.toggle();
             default -> nid.send(NIM_SETFOCUS, 0);
@@ -165,14 +176,22 @@ public final class WinTray implements Tray {
     void refresh() throws Throwable {
         var next = Display.of(probe.read());
         var nextStyle = Style.current();
-        var redraw = shown == null || !nextStyle.equals(style) || !next.number().equals(shown.number()) || next.full() != shown.full();
-        if (!redraw && next.equals(shown)) return;
+        var marked = (unseen == null) != (shownUnseen == null);
+        var redraw = marked || shown == null || !nextStyle.equals(style) || !next.number().equals(shown.number()) || next.full() != shown.full();
+        if (!redraw && next.equals(shown) && java.util.Objects.equals(unseen, shownUnseen)) return;
         var old = icon;
-        if (redraw) icon = IconPainter.icon(next, nextStyle);
+        if (redraw) icon = IconPainter.icon(next, nextStyle, unseen != null);
+        shownUnseen = unseen;
         shown = next;
         style = nextStyle;
-        nid.icon(icon).tip(next.tooltip()).send(NIM_MODIFY, NIF_ICON | NIF_TIP | NIF_SHOWTIP);
+        nid.icon(icon).tip(unseen == null ? next.tooltip() : "Alert: " + unseen + "\n" + next.tooltip()).send(NIM_MODIFY, NIF_ICON | NIF_TIP | NIF_SHOWTIP);
         if (redraw && !old.equals(NULL)) { var destroyed = (int) DestroyIcon.invokeExact(old); }
+    }
+
+    void mark(String title) throws Throwable {
+        journaling.unseen(title);
+        unseen = title;
+        refresh();
     }
 
     void add() {

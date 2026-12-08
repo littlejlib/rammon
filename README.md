@@ -50,7 +50,7 @@ The program itself starts fast: `rammon stats` (launcher, native library, one re
 ## Journal and alerts
 
 - Every 10 minutes rammon notes memory figures and the largest apps (names and sizes only; no command lines, window titles or paths) in `~/littlejlib/rammon/journal`, kept 30 days. Nothing leaves your PC. Switch it off from the tray menu.
-- It shows a notification when something looks wrong: memory held by Windows or drivers climbing or high, too many security tokens, RAM nearly full for an hour, or one app growing for hours. Each alert saves a plain-language file with the evidence in `~/littlejlib/rammon/alerts`. With Do Not Disturb on, the notification only lands in the notification list.
+- It shows a notification when something looks wrong: memory held by Windows or drivers climbing or high, too many security tokens, RAM nearly full for an hour, or one app growing for hours. Each alert saves a plain-language file with the evidence in `~/littlejlib/rammon/alerts`. The tray icon also gets an orange dot, and the menu shows the alert at the top, until you open it, so Do Not Disturb cannot hide it.
 - `rammon report` prints a written summary of the last 24 hours, for you or an AI assistant.
 
 ## Idle trim

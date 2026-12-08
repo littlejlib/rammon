@@ -40,6 +40,20 @@ public final class Journaling {
         } catch (IOException e) { throw new UncheckedIOException(e); }
     }
 
+    /// The title of the latest alert nobody has opened yet, or null. Kept on disk across restarts.
+    public String unseen() {
+        try { return Files.exists(dir.resolve("unseen.txt")) ? Files.readString(dir.resolve("unseen.txt")).strip() : null; }
+        catch (IOException e) { return null; }
+    }
+
+    public void unseen(String title) {
+        try {
+            Files.createDirectories(dir);
+            if (title == null) Files.deleteIfExists(dir.resolve("unseen.txt"));
+            else Files.writeString(dir.resolve("unseen.txt"), title);
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+
     public Path alerts() {
         try { return Files.createDirectories(dir.resolve("alerts")); }
         catch (IOException e) { throw new UncheckedIOException(e); }

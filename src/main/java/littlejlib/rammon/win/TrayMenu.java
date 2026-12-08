@@ -9,13 +9,17 @@ import static littlejlib.rammon.win.Win32.*;
 /// A native popup menu: arrows, Enter, Esc and the underlined single letter all work.
 final class TrayMenu {
 
-    static final int TASK_MANAGER = 1, RESOURCE_MONITOR = 2, EXIT = 3, UPDATE = 4, ALERTS = 5, JOURNAL = 6, AUTOTRIM = 7;
+    static final int TASK_MANAGER = 1, RESOURCE_MONITOR = 2, EXIT = 3, UPDATE = 4, ALERTS = 5, JOURNAL = 6, AUTOTRIM = 7, UNSEEN = 8;
     static final int GRAYED = 0x1, SEPARATOR = 0x800, FLAGS = 0x2 | 0x20 | 0x100;
 
     /// The chosen item, or 0.
-    static int show(MemorySegment hwnd, Display d, String update, boolean journal, boolean autoTrim, int x, int y) throws Throwable {
+    static int show(MemorySegment hwnd, Display d, String unseen, String update, boolean journal, boolean autoTrim, int x, int y) throws Throwable {
         try (var a = Arena.ofConfined()) {
             var menu = (MemorySegment) CreatePopupMenu.invokeExact();
+            if (unseen != null) {
+                item(a, menu, 0, UNSEEN, "&Alert: " + unseen.replace("&", "&&"));
+                item(a, menu, SEPARATOR, 0, "");
+            }
             for (var line : d.lines()) item(a, menu, GRAYED, 0, line);
             item(a, menu, SEPARATOR, 0, "");
             item(a, menu, 0, TASK_MANAGER, "&Task Manager");

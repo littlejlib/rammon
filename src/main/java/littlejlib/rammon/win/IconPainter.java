@@ -11,7 +11,7 @@ import static littlejlib.rammon.win.Win32.*;
 /// digits in the taskbar's text colour on a transparent icon, or white on red at 100%.
 final class IconPainter {
 
-    static final int DARK_TEXT = 0x000000, LIGHT_TEXT = 0xFFFFFF, FULL_BACK = 0xD13438;
+    static final int DARK_TEXT = 0x000000, LIGHT_TEXT = 0xFFFFFF, FULL_BACK = 0xD13438, ALERT_DOT = 0xFF8C00;
     static final int CENTERED = 0x1 | 0x4 | 0x20 | 0x100, BOLD = 700, ANTIALIASED = 4;
     static final float FONT_HEIGHT = 1.0f, FONT_WIDTH = 0.46f;
 
@@ -23,6 +23,17 @@ final class IconPainter {
             out[i] = d.full() ? 0xFF000000 | blend(FULL_BACK, LIGHT_TEXT, coverage[i])
                 : coverage[i] << 24 | (style.light() ? DARK_TEXT : LIGHT_TEXT);
         return out;
+    }
+
+    /// An orange dot in the top right corner: an alert is waiting.
+    static int[] dot(int[] argb, int n) {
+        var r = Math.max(2, n / 6);
+        for (var y = 0; y < 2 * r; y++)
+            for (var x = n - 2 * r; x < n; x++) {
+                double dx = x + 0.5 - (n - r), dy = y + 0.5 - r;
+                if (dx * dx + dy * dy <= r * r) argb[y * n + x] = 0xFF000000 | ALERT_DOT;
+            }
+        return argb;
     }
 
     static int blend(int from, int to, int amount) {
@@ -76,9 +87,9 @@ final class IconPainter {
     }
 
     /// An HICON of those pixels; the caller destroys it.
-    static MemorySegment icon(Display d, Style style) {
+    static MemorySegment icon(Display d, Style style, boolean alert) {
         var n = style.size();
-        var argb = pixels(d, style);
+        var argb = alert ? dot(pixels(d, style), n) : pixels(d, style);
         try (var a = Arena.ofConfined()) {
             var bitsOut = a.allocate(ADDRESS);
             var color = dib(a, NULL, n, bitsOut);
