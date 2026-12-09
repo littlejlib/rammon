@@ -1,5 +1,6 @@
 package littlejlib.rammon.mac;
 
+import littlejlib.rammon.journal.ProcessInfo;
 import littlejlib.rammon.picture.MacBreakdown;
 import org.junit.jupiter.api.Test;
 
@@ -46,8 +47,14 @@ class MacParsingTest {
         assertNull(MacProcesses.bundle(rows.getLast().path()));
     }
 
+    @Test void appsNeverPushTheMapPastInstalledRam() {
+        var big = new ProcessInfo(5, 1, "big", 900, 900, 900, 0, Instant.EPOCH);
+        var tree = MacBreakdown.of(1000, 400, 100, 100, 150, 50, 200, List.of(big), p -> "main", Map.of());
+        assertEquals(1000, tree.bytes());
+    }
+
     @Test void theMapAddsUpToInstalledRam() {
-        var tree = MacBreakdown.of(1000, 100, 100, 150, 50, 200, List.of(), p -> "", Map.of());
+        var tree = MacBreakdown.of(1000, 400, 100, 100, 150, 50, 200, List.of(), p -> "", Map.of());
         assertEquals(1000, tree.bytes());
     }
 }

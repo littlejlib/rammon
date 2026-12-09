@@ -14,6 +14,8 @@ for i in $(seq 1 30); do grep -q '^http' "$OUT/web2.txt" && break; sleep 1; done
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir=/tmp/chrome-looks --no-first-run \
     --no-default-browser-check --window-position=0,25 --window-size=1024,680 "$(grep -m1 '^http' "$OUT/web2.txt")" > /dev/null 2>&1 &
 CHROME=$!
+curl -fsS "$(grep -m1 '^http' "$OUT/web2.txt")data" > "$OUT/map-data.json"
+sysctl -n hw.memsize > "$OUT/memsize.txt"
 sleep 25; shot 04-map-window
 kill $CHROME $WEB; sleep 3
 

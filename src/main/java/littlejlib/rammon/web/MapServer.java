@@ -67,7 +67,8 @@ public final class MapServer {
             }
             lastRequest = System.nanoTime();
             var name = path.substring(prefix.length());
-            if (name.equals("pages")) reply(x, "text/plain; charset=utf-8", BrowserPages.name().getBytes(UTF_8));
+            if (name.equals("pages")) reply(x, "text/plain; charset=utf-8", (System.getProperty("os.name").startsWith("Mac")
+                ? "naming browser pages is not available on a Mac yet" : BrowserPages.name()).getBytes(UTF_8));
             else if (name.equals("data")) reply(x, "application/json; charset=utf-8", TreeJson.of(snapshot.get()).getBytes(UTF_8));
             else if (FILES.containsKey(name)) file(x, FILES.get(name));
             else x.sendResponseHeaders(404, -1);

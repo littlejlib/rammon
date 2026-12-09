@@ -1,6 +1,8 @@
 # rammon
 
-A Windows tray icon that shows physical RAM in use as a 2-digit percent. At 100% it shows `99` on red.
+A Windows tray icon that shows physical RAM in use as a 2-digit percent. At 100% it shows `99` on red. There is also a [macOS version](#macos-apple-silicon-macos-13-or-later), with a menu bar icon.
+
+The sections below are about Windows unless they say otherwise.
 
 Hover for used and total GB, committed memory and kernel pool (paged and non-paged).
 
@@ -97,10 +99,34 @@ Exit codes: 0 ok, 1 failed, 2 wrong usage, 3 no such app, 4 nothing could be tri
 Apps never to trim: one name per line in ~/littlejlib/rammon/never-trim.txt
 ```
 
+## macOS (Apple silicon, macOS 13 or later)
+
+    curl -fLo /tmp/rammon https://github.com/littlejlib/rammon/releases/latest/download/rammon-macos-arm64 && chmod +x /tmp/rammon && /tmp/rammon install
+    open ~/Applications/rammon.app
+
+`install --startup` also starts it at login; `rammon uninstall` removes it. It needs Java 25 and fetches one by itself if the Mac has none. The `rammon` command is linked into `~/.local/bin`.
+
+New and tested on a GitHub Mac runner only: no person has used it on their own Mac yet. The app is not signed with an Apple Developer ID, so install it with the line above; a browser download is blocked by macOS.
+
+What it does:
+
+- A menu bar icon with the 2-digit percent, green, amber or red as macOS's own memory pressure is normal, high or critical.
+- `stats`, `top`, `report`, `map`, `web`, the journal and alerts, as on Windows. Apps are measured by memory footprint, helpers included.
+- Quit or restart the app that holds the memory, from the menu or with `rammon close <app>` and `rammon restart <app>`. The app may ask you to save; nothing is forced.
+
+### Squeeze and release (experimental)
+
+macOS gives an ordinary program no way to trim another app, so neither of these is as good as trimming on Windows.
+
+- **Squeeze all** (`rammon squeeze --yes`) takes memory until macOS reports pressure, then gives it back, which makes macOS compress idle apps. It cannot choose an app, nothing is truly freed, and the Mac may feel slow while it runs and while apps wake up. Not during a call or a recording.
+- **Ask apps to release memory** (`rammon release --yes`, administrator password) tells every app that memory is short. Only apps that listen free anything.
+
+Measured once per method on a GitHub runner (7 GB, System Integrity Protection off) with idle test programs: squeeze moved nearly all of their 1.4 GB out of RAM at once but little of a browser's; the release request freed a cache only in the program written to listen, and nothing in the browser. Your Mac may differ. The experiment is in `experiments/mac-reclaim`.
+
 ## Build
 
-JDK 25: `mvn package`. The release (Oracle GraalVM 25 and MSVC) is built by GitHub Actions: `mvn -Pnative package`, copy `target/rammon.dll` to `build/native/`, then `mvn -Djrexe -Djr.source=url package`. Pushing a `v*` tag publishes it.
+JDK 25: `mvn package`. The release (Oracle GraalVM 25 and MSVC) is built by GitHub Actions: `mvn -Pnative package`, copy `target/rammon.dll` to `build/native/`, then `mvn -Djrexe -Djr.source=url package`. Pushing a `v*` tag publishes it, the Mac program included. The Mac workflow (started by hand) installs and drives the Mac program on a runner.
 
 ## Layout
 
-`littlejlib.rammon` holds what every OS shares (`MemoryProbe`, `Tray`, `Display`); `littlejlib.rammon.win` is the Windows side, plain FFM with no UI toolkit.
+`littlejlib.rammon` holds what every OS shares; `littlejlib.rammon.win` is the Windows side, plain FFM with no UI toolkit; `littlejlib.rammon.mac` is the Mac side, which reads macOS's own tools and uses AWT for the menu bar.

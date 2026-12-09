@@ -16,7 +16,7 @@ final class MacApps {
         var found = new HashMap<String, App>();
         for (var p : processes.snapshot()) {
             var bundle = MacProcesses.bundle(processes.paths.get(p.pid()));
-            if (bundle == null || bundle.startsWith("/System/Library/") || bundle.startsWith("/Library/") || NOT_OFFERED.contains(p.name())) continue;
+            if (bundle == null || processes.paths.get(p.pid()).contains(".appex/") || bundle.startsWith("/System/Library/") || bundle.startsWith("/Library/") || NOT_OFFERED.contains(p.name())) continue;
             found.merge(p.name(), new App(p.name(), bundle, p.privateBytes()), (a, b) -> new App(a.name(), a.bundle(), a.bytes() + b.bytes()));
         }
         return found.values().stream().sorted(Comparator.comparingLong(App::bytes).reversed()).toList();

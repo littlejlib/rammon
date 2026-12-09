@@ -16,7 +16,7 @@ final class MacPicture {
         var processes = new MacProcesses();
         var list = processes.snapshot();
         var m = Vm.read();
-        return MacBreakdown.of(m.total(), m.wired(), m.compressed(), m.fileBacked(), m.purgeable(), m.free(),
+        return MacBreakdown.of(m.total(), m.appMemory(), m.wired(), m.compressed(), m.fileBacked(), m.purgeable(), m.free(),
             list, processes::role, Map.of());
     }
 
