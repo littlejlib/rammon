@@ -18,7 +18,7 @@ import java.util.*;
 public final class Rammon {
 
     public static void main(String[] args) {
-        var code = run(args);
+        var code = System.getProperty("os.name").startsWith("Mac") ? littlejlib.rammon.mac.MacMain.run(args) : run(args);
         if (code != 0) System.exit(code);
     }
 

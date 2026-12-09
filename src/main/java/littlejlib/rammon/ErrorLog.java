@@ -21,7 +21,7 @@ public final class ErrorLog {
     }
 
     /// For the tray, which nobody watches.
-    static void takeStandardError() throws IOException {
+    public static void takeStandardError() throws IOException {
         System.setErr(new PrintStream(new FileOutputStream(file(), true), true));
     }
 }

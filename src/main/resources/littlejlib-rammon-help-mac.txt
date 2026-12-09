@@ -1,0 +1,18 @@
+rammon - RAM use on this Mac. `stats` and `top` accept --json.
+
+  rammon stats [--json]       RAM, pressure, compressed memory and swap right now
+  rammon top [N] [--json]     the N apps (default 10) using the most RAM; an app and its helpers are summed
+  rammon close <app>          ask one app to quit; it may ask you to save, and is never forced
+  rammon restart <app>        the same, then open it again: the surest way to get an app's memory back
+  rammon squeeze --yes        EXPERIMENTAL: take memory until macOS is short, then give it back, so that macOS
+                              compresses idle apps. Not as good as trimming on Windows.
+  rammon release --yes        EXPERIMENTAL: ask every app to free its caches (administrator password).
+  rammon report               markdown summary of the last 24 hours of samples
+  rammon sample               record one sample now and print any new alert
+  rammon map [--no-open]      draw all installed RAM as one SVG picture
+  rammon web [--no-open]      live, zoomable RAM map in the browser, this computer only; prints its address
+                              and runs until the page has been closed for 5 minutes
+  rammon                      start the menu bar icon        rammon quit    stop it
+  rammon update [--check]     rammon install [--startup]     rammon uninstall
+
+Exit codes: 0 ok, 1 failed, 2 wrong usage, 3 no such app.

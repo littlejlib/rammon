@@ -3,9 +3,9 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-rammon</artifactId>
-    <version>0.5.1</version>
+    <version>0.6.0</version>
     <name>rammon</name>
-    <description>A tray icon that shows RAM use as a 2-digit number.</description>
+    <description>RAM use as a 2-digit number: a Windows tray icon and a macOS menu bar icon.</description>
     <url>https://github.com/littlejlib/rammon</url>
     <licenses><license><name>Apache License, Version 2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
 
@@ -13,6 +13,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
         <main.class>littlejlib.rammon.Rammon</main.class>
+        <rammon.releases>https://github.com/littlejlib/rammon/releases</rammon.releases>
     </properties>
 
     <dependencies>
@@ -134,7 +135,7 @@
             </build>
         </profile>
 
-        <!-- rammon.exe: jr with the config baked in. -Djr.source=url for a release. -->
+        <!-- rammon.exe and rammon-macos-arm64: jr with the config baked in. -Djr.source=url for a release. -->
         <profile>
             <id>jrexe</id>
             <activation><property><name>jrexe</name></property></activation>
@@ -143,10 +144,15 @@
                     <plugin>
                         <groupId>io.github.jarrunner</groupId>
                         <artifactId>jr-maven-plugin</artifactId>
-                        <version>1.8.0</version>
+                        <version>1.9.0</version>
                         <configuration>
                             <name>rammon</name>
                             <appId>io.github.littlejlib:rammon</appId>
+                            <platforms><platform>windows</platform><platform>macos</platform></platforms>
+                            <macosArchitecture>arm64</macosArchitecture>
+                            <macosDisplayName>rammon</macosDisplayName>
+                            <macosIcon>${project.basedir}/app-mac.png</macosIcon>
+                            <macosPermissions><appleEvents>rammon asks an app to quit when you choose that, and shows its own dialogs.</appleEvents></macosPermissions>
                             <icon>${project.basedir}/app.ico</icon>
                             <jvmMode>dll</jvmMode>
                             <javaVersion>25+</javaVersion>
@@ -156,8 +162,8 @@
                                 <vmArg>-Xms8m</vmArg><vmArg>-Xmx64m</vmArg><vmArg>-XX:+UseSerialGC</vmArg><vmArg>-XX:TieredStopAtLevel=1</vmArg>
                                 <vmArg>--enable-native-access=ALL-UNNAMED</vmArg>
                             </vmArgs>
-                            <jarUrl>https://github.com/littlejlib/rammon/releases/download/v${project.version}/rammon.jar</jarUrl>
-                            <updateUrl>https://github.com/littlejlib/rammon/releases/latest/download/rammon.update.json</updateUrl>
+                            <jarUrl>${rammon.releases}/download/v${project.version}/rammon.jar</jarUrl>
+                            <updateUrl>${rammon.releases}/latest/download/rammon.update.json</updateUrl>
                             <releaseDirectory>${project.build.directory}/jr/release</releaseDirectory>
                             <nativeLibraries>
                                 <nativeLibrary><platform>windows-x86_64</platform><file>${project.basedir}/build/native/rammon.dll</file></nativeLibrary>

@@ -56,8 +56,8 @@ public final class Journal {
         try {
             var folder = Files.createDirectories(dir.resolve("alerts"));
             Files.writeString(folder.resolve(now.toString().substring(0, 19).replace(":", "") + "Z.md"),
-                Report.write(files.last(DAY, now), active) + "\n## For a technical helper: what holds Windows' own memory\n\n"
-                    + "Each line is a kernel pool tag, a 4-letter label for the part that asked for the memory (Toke = security tokens).\n\n" +String.join("\n", top) + "\n");
+                Report.write(files.last(DAY, now), active) + (top.isEmpty() ? "" : "\n## For a technical helper: what holds Windows' own memory\n\n"
+                    + "Each line is a kernel pool tag, a 4-letter label for the part that asked for the memory (Toke = security tokens).\n\n" + String.join("\n", top) + "\n"));
         } catch (IOException e) { throw new UncheckedIOException(e); }
     }
 }

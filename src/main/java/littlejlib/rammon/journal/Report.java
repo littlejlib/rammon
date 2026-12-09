@@ -13,6 +13,8 @@ final class Report {
 
     static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
+    static final boolean MAC = System.getProperty("os.name").startsWith("Mac");
+
     static String write(List<Sample> day, List<Alert> alerts) {
         if (day.isEmpty()) return "# RAM report\n\nNo samples in the last 24 hours.\n";
         var now = day.getLast();
@@ -20,8 +22,8 @@ final class Report {
         out.addAll(List.of("# RAM report, " + WHEN.format(now.time()), "", verdict(alerts)));
         for (var a : alerts) out.addAll(List.of("", "## " + a.title(), "", a.detail(), "", "What to try: " + a.advice()));
         out.addAll(List.of("", "## Last 24 hours (" + day.size() + (day.size() == 1 ? " sample, taken " : " samples since ") + WHEN.format(day.getFirst().time()) + ")", "",
-            line("Free for programs (available RAM)", day, Sample::available), line("Promised to programs (committed)", day, Sample::committed),
-            line("Held by Windows and drivers, can move to disk", day, Sample::pagedPool), line("Held by Windows and drivers, stays in RAM", day, Sample::nonPagedPool)));
+            line("Free for programs (available RAM)", day, Sample::available), line(MAC ? "In use, including swap on disk" : "Promised to programs (committed)", day, Sample::committed)));
+        if (!MAC) out.addAll(List.of(line("Held by Windows and drivers, can move to disk", day, Sample::pagedPool), line("Held by Windows and drivers, stays in RAM", day, Sample::nonPagedPool)));
         if (now.tokens() >= 0) out.add("- Security tokens (Windows' internal sign-in records; a few thousand is usual): " + now.tokens());
         out.addAll(List.of("", "## Largest apps now (memory of its own, and the change over the period above)", ""));
         for (var a : now.apps().stream().limit(12).toList()) out.add(app(a, Growth.find(day.getFirst(), a.name())));
@@ -30,6 +32,10 @@ final class Report {
     }
 
     static List<String> meanings(Sample now) {
+        if (MAC) return List.of("", "## What the figures mean", "",
+            "- Installed RAM: " + of(now.total()) + ". Free for programs counts cached files, which macOS gives up when needed.",
+            "- macOS compresses idle memory first and writes to disk (swap) after that.",
+            "- An app's own memory counts all its processes together, compressed memory included.");
         return List.of("", "## What the figures mean", "",
             "- Installed RAM: " + of(now.total()) + ". Free for programs is what they can still get without using the disk.",
             "- Promised to programs can be in RAM or on disk (the pagefile). The limit here is " + of(now.commitLimit()) + ".",
@@ -57,6 +63,6 @@ final class Report {
     static String app(AppUse a, AppUse before) {
         return "- " + a.name() + (a.count() > 1 ? " (" + a.count() + " processes)" : "") + ": " + of(a.privateBytes())
             + (before == null ? ", not in the first sample's list" : change(a.privateBytes() - before.privateBytes()))
-            + ", " + a.handles() + " handles";
+            + (a.handles() > 0 ? ", " + a.handles() + " handles" : "");
     }
 }

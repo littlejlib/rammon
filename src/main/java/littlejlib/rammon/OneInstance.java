@@ -7,14 +7,14 @@ import java.nio.channels.*;
 import java.nio.file.*;
 
 /// A file lock held while the tray runs, so two starts at the same instant cannot both show an icon.
-final class OneInstance implements AutoCloseable {
+public final class OneInstance implements AutoCloseable {
 
     final FileChannel channel;
 
     OneInstance(FileChannel channel) { this.channel = channel; }
 
     /// Null when another tray holds the lock.
-    static OneInstance take() throws IOException {
+    public static OneInstance take() throws IOException {
         var file = Files.createDirectories(Journal.defaultDir()).resolve("tray.lock");
         var channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
         if (channel.tryLock() != null) return new OneInstance(channel);
