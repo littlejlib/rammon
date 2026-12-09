@@ -16,7 +16,7 @@ jobs:
         run: |
           build() { mvn -B -q -Djrexe -Djr.platforms=macos -Djr.source=url -Drammon.releases=http://127.0.0.1:8000 "$@"; }
           version=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version)
-          mkdir -p build/native && echo "stand-in: this job builds the Mac program only" > build/native/rammon.dll
+          sed -i '' '/<nativeLibraries>/,/<\/nativeLibraries>/d' pom.xml
           build package
           mkdir -p site/download/v$version site/download/v99.0.0 site/latest/download
           cp target/jr/release/* site/download/v$version/
