@@ -26,6 +26,7 @@ jobs:
           cp target/jr/release/* site/download/v99.0.0/
           cp target/jr/release/* site/latest/download/
       - name: Drive the installed program
+        timeout-minutes: 10
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" -keyout key.pem -out cert.pem
           openssl pkcs12 -export -inkey key.pem -in cert.pem -out site.p12 -passout pass:test

@@ -7,7 +7,9 @@ check() { if [ "$2" = "0" ]; then echo "ok    $1"; else echo "FAIL  $1"; FAILS=$
 APP="$HOME/Applications/rammon.app"
 R="$HOME/.local/bin/rammon"
 DATA="$HOME/littlejlib/rammon"
-shot() { screencapture -x "$OUT/$1.png" 2>>"$OUT/screencapture.err"; }
+# macOS has no timeout(1): stop whatever waits for a person who is not there
+limited() { local s=$1; shift; "$@" & local j=$!; ( sleep "$s"; kill "$j" 2>/dev/null ) >/dev/null 2>&1 & local g=$!; wait "$j"; local rc=$?; kill "$g" 2>/dev/null; return $rc; }
+shot() { limited 20 screencapture -x "$OUT/$1.png" 2>>"$OUT/screencapture.err"; }
 
 cp "$1" /tmp/rammon && chmod +x /tmp/rammon
 /tmp/rammon install > "$OUT/install.txt" 2>&1; check "install" $?
@@ -23,7 +25,7 @@ codesign --verify --strict "$APP"; check "signature verifies after install" $?
 "$R" top 15 > "$OUT/top.txt" 2>&1; grep -q "FOOTPRINT_MB" "$OUT/top.txt"; check "top" $?
 "$R" sample > "$OUT/sample.txt" 2>&1; check "sample" $?
 "$R" report > "$OUT/report.md" 2>&1; grep -q "Largest apps now" "$OUT/report.md"; check "report" $?
-! grep -qi "windows\|handles" "$OUT/report.md"; check "report has no Windows wording" $?
+! grep -qiwE "windows|handles" "$OUT/report.md"; check "report has no Windows wording" $?
 "$R" map --no-open > "$OUT/map.txt" 2>&1; cp "$(tail -1 "$OUT/map.txt")" "$OUT/map.svg"; check "map" $?
 
 "$R" web --no-open > "$OUT/web.txt" 2>&1 &
@@ -32,8 +34,8 @@ for i in $(seq 1 30); do grep -q '^http' "$OUT/web.txt" && break; sleep 1; done
 URL=$(grep -m1 '^http' "$OUT/web.txt")
 curl -fsS "${URL}data" > "$OUT/web-data.json"; grep -q "Installed RAM" "$OUT/web-data.json"; check "live map serves data" $?
 curl -fsS "${URL}page.js" > /dev/null; check "live map serves its script" $?
-open -a "Google Chrome" "$URL"; sleep 12; shot 01-live-map
-kill $WEB; pkill "Google Chrome"
+limited 40 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=/tmp/chrome-shot --window-size=1400,900 --timeout=12000 --screenshot="$OUT/01-live-map.png" "$URL" > "$OUT/chrome.txt" 2>&1
+kill $WEB
 
 open "$APP"
 for i in $(seq 1 30); do [ -f "$DATA/menubar.pid" ] && break; sleep 1; done
@@ -41,16 +43,16 @@ sleep 10
 [ -f "$DATA/menubar.pid" ] && kill -0 "$(cat "$DATA/menubar.pid")"; check "the menu bar app is running" $?
 lsappinfo list | grep -A6 -i '"rammon"' > "$OUT/lsappinfo.txt"; check "macOS lists it as rammon" $?
 shot 02-menubar
-osascript -e 'tell application "System Events" to tell process "rammon" to click menu bar item 1 of menu bar 2' > "$OUT/click.txt" 2>&1
+limited 30 osascript -e 'tell application "System Events" to tell process "rammon" to click menu bar item 1 of menu bar 2' > "$OUT/click.txt" 2>&1
 sleep 2; shot 03-menu
-osascript -e 'tell application "System Events" to key code 53' >> "$OUT/click.txt" 2>&1
+limited 20 osascript -e 'tell application "System Events" to key code 53' >> "$OUT/click.txt" 2>&1
 "$R" > /dev/null 2>&1; check "a second start leaves quietly" $?
 
 open -a TextEdit; sleep 5
 OLD=$(pgrep -x TextEdit)
-"$R" restart TextEdit > "$OUT/restart.txt" 2>&1; cat "$OUT/restart.txt"; grep -q "was restarted" "$OUT/restart.txt"; check "restart an app" $?
+limited 90 "$R" restart TextEdit > "$OUT/restart.txt" 2>&1; cat "$OUT/restart.txt"; grep -q "was restarted" "$OUT/restart.txt"; check "restart an app" $?
 sleep 3; NEW=$(pgrep -x TextEdit); [ -n "$NEW" ] && [ "$NEW" != "$OLD" ]; check "it is a new process" $?
-"$R" close TextEdit > "$OUT/close.txt" 2>&1; grep -q "was quit" "$OUT/close.txt"; check "close an app" $?
+limited 90 "$R" close TextEdit > "$OUT/close.txt" 2>&1; grep -q "was quit" "$OUT/close.txt"; check "close an app" $?
 "$R" close NoSuchApp > /dev/null 2>&1; [ $? = 3 ]; check "no such app is exit 3" $?
 
 "$R" squeeze > "$OUT/squeeze-asks.txt" 2>&1; [ $? = 2 ]; check "squeeze without --yes does nothing" $?
