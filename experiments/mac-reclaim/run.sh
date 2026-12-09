@@ -16,7 +16,7 @@ codesign --force --options runtime -s - "$out/bin/victim-hardened"
     memory_pressure | tail -3
 } 2>&1 | tee "$out/system.txt"
 
-"$out/bin/victim" 800 plain > "$out/plain.txt" 2>&1 & plain=$!
+"$out/bin/victim" 600 plain > "$out/plain.txt" 2>&1 & plain=$!
 "$out/bin/victim" 400 listen > "$out/listen.txt" 2>&1 & listen=$!
 "$out/bin/victim-hardened" 400 plain > "$out/hardened.txt" 2>&1 & hardened=$!
 chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -47,6 +47,10 @@ limited() {
     return $rc
 }
 
+# macOS compresses idle memory by itself within the first minute here, so bring it all back into RAM first
+kill -USR1 $plain $listen $hardened
+node "$here/wake.mjs" > /dev/null 2>&1
+sleep 8
 sample before
 started=$(date +%s)
 {
@@ -87,4 +91,5 @@ kill $plain $listen $hardened $(chromepids) 2>/dev/null
     echo '```'
 } | tee "$out/summary.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 cat "$out/summary.md"
-rm -rf "$out/profile" "$out/bin"
+rm -rf "$out/profile" "$out/bin" 2>/dev/null
+exit 0
