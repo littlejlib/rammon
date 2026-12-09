@@ -365,6 +365,10 @@
     },
     {
       "glob": "littlejlib/rammon/fx/rammon.bss"
+    },
+    {
+      "module": "java.logging",
+      "glob": "sun/util/logging/resources/logging*.properties"
     }
   ]
 }

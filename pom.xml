@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-rammon</artifactId>
-    <version>0.7.0</version>
+    <version>0.7.1</version>
     <name>rammon</name>
     <description>RAM use as a 2-digit number: a Windows tray icon and a macOS menu bar icon.</description>
     <url>https://github.com/littlejlib/rammon</url>
