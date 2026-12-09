@@ -23,6 +23,10 @@ final class Win32 {
 
     static final MethodHandle
         GetModuleHandleW = fn(KERNEL32, "GetModuleHandleW", P, P),
+        TerminateProcess = fn(KERNEL32, "TerminateProcess", I, P, I),
+        IsProcessCritical = fn(KERNEL32, "IsProcessCritical", I, P, P),
+        QueryFullProcessImageNameW = fn(KERNEL32, "QueryFullProcessImageNameW", I, P, I, P, P),
+        SHObjectProperties = fn(SHELL32, "SHObjectProperties", I, P, I, P, P),
         OpenProcess = fn(KERNEL32, "OpenProcess", P, I, I, I),
         K32EmptyWorkingSet = fn(KERNEL32, "K32EmptyWorkingSet", I, P),
         CloseHandle = fn(KERNEL32, "CloseHandle", I, P),

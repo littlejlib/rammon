@@ -45,9 +45,18 @@ rammon hands unused pages back to Windows shortly after start and after the menu
 
 The program itself starts fast: `rammon stats` (launcher, native library, one reading, exit) takes 54 ms from launch to exit. Most of the tray figure is spent after that, creating and registering the icon.
 
+## RAM map window
+
+Click the tray icon (or choose "RAM map and processes", or run `rammon` again). One window: the map of installed RAM on the left, apps sorted by the RAM they use on the right, free RAM and page file use on top.
+
+- Type to search. `Tab` moves between map and list.
+- Menu key or right-click on an app or process: `Del` end, `F8` end the whole app, `F6` trim, `F4` file location, `F9` properties, `F10` copy details.
+- Ending always asks first (`F2` confirms). Processes that Windows needs cannot be ended.
+- When memory is almost full (under 5% of RAM available, or committed memory above 90% of its limit, for 20 seconds) a notification appears; clicking it opens the window.
+
 ## Keyboard
 
-`Win+B` moves to the tray, arrows reach the icon, `Enter` opens the menu. In the menu: `T` Task Manager, `R` Resource Monitor, `P` RAM picture, `M` live map, `V` idle trim, `F` alerts folder, `J` journal, `U` update, `X` exit.
+`Win+B` moves to the tray, arrows reach the icon. `Enter` opens the window and the menu key opens the menu. In the menu, arrows move and `Enter` runs.
 
 ## Journal and alerts
 

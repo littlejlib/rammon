@@ -58,6 +58,10 @@ public final class Page {
                 load();
             }
             case "n", "N" -> namePages();
+            case "l", "L" -> app.update(() -> {
+                state.out(state.path.size());
+                state.zoom("Apps");
+            });
             default -> known = number(key);
         }
         if (known) e.preventDefault();

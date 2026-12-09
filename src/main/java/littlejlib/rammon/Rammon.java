@@ -2,6 +2,8 @@ package littlejlib.rammon;
 
 import jarrunner.jr.apputils.*;
 import littlejlib.rammon.cli.*;
+import littlejlib.rammon.fx.Commands;
+import littlejlib.rammon.fx.RammonFx;
 import littlejlib.rammon.journal.Journal;
 import littlejlib.rammon.journal.win.*;
 import littlejlib.rammon.win.*;
@@ -38,7 +40,7 @@ public final class Rammon {
             var verb = rest.isEmpty() ? "" : rest.removeFirst();
             switch (verb) {
                 case "" -> tray();
-                case "test-alert" -> WinTray.testAlert();
+                case "test-alert", "test-pressure", "self-test", "show" -> Commands.send(verb);
                 case "audio" -> System.out.println(new WinAudioProbe().active() ? "sound is playing or recording" : "no sound active");
                 case "help" -> { return help(); }
                 case "stats" -> System.out.println(stats(json));
@@ -50,11 +52,11 @@ public final class Rammon {
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
                 case "trim" -> { return trim(rest, json); }
                 case "report" -> System.out.println(journal().report(Instant.now()));
-                case "map" -> System.out.println(WinTray.picture(!rest.contains("--no-open")));
+                case "map" -> System.out.println(WinRamPicture.save(!rest.contains("--no-open")));
                 case "web" -> web(!rest.contains("--no-open"));
                 case "install" -> { return install(rest.contains("--startup")); }
                 case "uninstall" -> {
-                    WinTray.quitRunning();
+                    quit();
                     return report(Install.uninstall("rammon"));
                 }
                 case "update" -> {
@@ -62,7 +64,7 @@ public final class Rammon {
                     System.out.println(r.message());
                     return r.ok() ? 0 : 1;
                 }
-                case "quit" -> WinTray.quitRunning();
+                case "quit" -> quit();
                 case "render" -> Samples.write(Path.of(rest.getFirst()));
                 default -> { return fail("Unknown command '" + verb + "'. See the commands with: rammon help"); }
             }
@@ -78,13 +80,20 @@ public final class Rammon {
     static void tray() throws IOException {
         var restart = false;
         try (var only = OneInstance.take()) {
-            if (only == null) return;
+            if (only == null) {
+                Commands.send("show");
+                return;
+            }
             ErrorLog.takeStandardError();
-            var tray = new WinTray(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
-            tray.run(new WinMemoryProbe());
-            restart = tray.restartWanted();
+            WinProcessActions.closeOldTray();
+            restart = RammonFx.run(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
         }
         if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
+    }
+
+    static void quit() {
+        Commands.send("quit");
+        WinProcessActions.closeOldTray();
     }
 
     /// Serves the live map until no page has asked for it for a while. The address carries a secret: print it, never log it.
@@ -92,7 +101,7 @@ public final class Rammon {
         var server = new MapServer(WinRamPicture::snapshot);
         System.out.println(server.address());
         System.out.flush();
-        if (open) WinTray.browse(server.address().toString());
+        if (open) WinProcessActions.open(server.address().toString());
         server.awaitIdle(Duration.ofMinutes(5));
     }
 

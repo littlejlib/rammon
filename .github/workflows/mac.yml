@@ -12,6 +12,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25', cache: maven }
+      - name: Build fxtray from its source (not on Maven Central yet)
+        run: |
+          git clone --depth 1 https://github.com/littlejlib/fxtray.git
+          mvn -B -q -f fxtray/pom.xml install -DskipTests
       - name: Test, then build this version and a newer one to update to
         run: |
           build() { mvn -B -q -Djrexe -Djr.platforms=macos -Djr.source=url -Drammon.releases=https://localhost:8443 "$@"; }

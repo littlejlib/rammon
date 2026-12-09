@@ -14,6 +14,7 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
   rammon web [--no-open]           live, zoomable RAM map in the browser, this computer only; prints its address
                                    and runs until the page has been closed for 5 minutes
   rammon audio                     is any program playing or recording sound
+  rammon show                      open the map and process window of the running tray
   rammon test-alert                show a sample notification from the running tray
                                    The tray also trims Vivaldi by itself after 3 minutes out of front
                                    (never during sound; switch it off in the tray menu).

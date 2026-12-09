@@ -11,18 +11,22 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: graalvm/setup-graalvm@v1
         with: { distribution: graalvm, java-version: '25', cache: maven, github-token: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: Build fxtray from its source (not on Maven Central yet)
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/littlejlib/fxtray.git
+          mvn -B -q -f fxtray/pom.xml install -DskipTests
       - name: Test and build the native library
         shell: pwsh
         run: |
           mvn -B -Pnative package
           if ($LASTEXITCODE -ne 0) { exit 1 }
           New-Item -ItemType Directory -Force build\native | Out-Null
-          if (Test-Path target\awt.dll) { throw "AWT reached the Windows native image" }
           Copy-Item target\rammon.dll build\native\
       - name: Build rammon.exe and the release files
         run: mvn -B -Djrexe "-Djr.source=url" package

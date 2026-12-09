@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-rammon</artifactId>
-    <version>0.6.1</version>
+    <version>0.7.0</version>
     <name>rammon</name>
     <description>RAM use as a 2-digit number: a Windows tray icon and a macOS menu bar icon.</description>
     <url>https://github.com/littlejlib/rammon</url>
@@ -12,12 +12,16 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
+        <javafx.version>27</javafx.version>
         <main.class>littlejlib.rammon.Rammon</main.class>
         <rammon.releases>https://github.com/littlejlib/rammon/releases</rammon.releases>
     </properties>
 
     <dependencies>
         <dependency><groupId>io.github.jarrunner</groupId><artifactId>jr-apputils</artifactId><version>1.2</version></dependency>
+        <!-- The Windows window and tray. "provided" keeps JavaFX out of the jar, which is what a Mac runs; the native profile links it in. -->
+        <dependency><groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId><version>${javafx.version}</version><scope>provided</scope></dependency>
+        <dependency><groupId>io.github.littlejlib</groupId><artifactId>littlejlib-fxtray</artifactId><version>0.1-SNAPSHOT</version><scope>provided</scope></dependency>
         <!-- The browser page of `rammon web`: compiled to JavaScript by TeaVM, none of these go into the jar. -->
         <dependency><groupId>io.github.luvml</groupId><artifactId>luvtea-dom</artifactId><version>2.6</version><scope>provided</scope></dependency>
         <dependency><groupId>io.github.luvml</groupId><artifactId>luvs</artifactId><version>2.6</version><scope>provided</scope></dependency>
@@ -99,6 +103,10 @@
         <profile>
             <id>native</id>
             <dependencies>
+                <dependency><groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId><version>${javafx.version}</version><scope>compile</scope></dependency>
+                <dependency><groupId>io.github.littlejlib</groupId><artifactId>littlejlib-fxtray</artifactId><version>0.1-SNAPSHOT</version><scope>compile</scope></dependency>
+                <dependency><groupId>us.hebi.graalvm</groupId><artifactId>jfx-static-feature</artifactId><version>1.1.1</version></dependency>
+                <dependency><groupId>us.hebi.graalvm</groupId><artifactId>jfx-static-libs</artifactId><version>27-2</version><scope>runtime</scope></dependency>
                 <dependency><groupId>org.graalvm.sdk</groupId><artifactId>nativeimage</artifactId><version>25.0.4.1.1</version><scope>provided</scope></dependency>
             </dependencies>
             <build>
@@ -127,7 +135,7 @@
                                 <buildArg>--exact-reachability-metadata</buildArg>
                                 <buildArg>-march=compatibility</buildArg>
                                 <buildArg>--enable-native-access=ALL-UNNAMED</buildArg>
-                                <buildArg>-R:MaxHeapSize=32m</buildArg>
+                                <buildArg>-R:MaxHeapSize=64m</buildArg>
                             </buildArgs>
                         </configuration>
                     </plugin>

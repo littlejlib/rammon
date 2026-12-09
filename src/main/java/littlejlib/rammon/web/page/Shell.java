@@ -20,9 +20,9 @@ enum Shell implements CssClass {
         if (state.root == null) return div(cls(status), state.status);
         var current = state.chain().getLast();
         return div(cls(app),
-            header(Crumbs.view(state), div(cls(status), state.status)),
+            header(Crumbs.view(state), div(state.root.note()), div(cls(status), state.status)),
             div(cls(stage), Treemap.view(state, current), SideList.view(state, current)),
-            footer("Arrows choose · Enter opens · Backspace goes back · 1-9 open from the list · Home all · P pause · R refresh · N name browser pages. "
+            footer("Arrows choose · Enter opens · Backspace goes back · 1-9 open from the list · Home all · P pause · R refresh · N name browser pages · L apps by size. "
                 + "Apps show their own memory in RAM now; shared memory is a block of its own."));
     }
 

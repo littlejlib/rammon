@@ -353,38 +353,18 @@
           "void*"
         ]
       }
-    ],
-    "upcalls": [
-      {
-        "returnType": "jlong",
-        "parameterTypes": [
-          "void*",
-          "jint",
-          "jlong",
-          "jlong"
-        ]
-      }
     ]
   },
-  "reflection": [
-    {
-      "type": "littlejlib.rammon.win.WinTray",
-      "methods": [
-        {
-          "name": "proc",
-          "parameterTypes": [
-            "java.lang.foreign.MemorySegment",
-            "int",
-            "long",
-            "long"
-          ]
-        }
-      ]
-    }
-  ],
+  "reflection": [],
   "resources": [
     {
       "glob": "littlejlib-rammon-help.txt"
+    },
+    {
+      "glob": "littlejlib/rammon/fx/rammon.css"
+    },
+    {
+      "glob": "littlejlib/rammon/fx/rammon.bss"
     }
   ]
 }
