@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs the built Mac program on a runner and drives it. Needs site/ served on 127.0.0.1:8000 with a newer
+# Installs the built Mac program on a runner and drives it. Needs site/ served on https://localhost:8443 with a newer
 # version under latest/download. Prints "ok" or "FAIL" per check; logs and screenshots go to ci-out/.
 OUT="$PWD/ci-out"; mkdir -p "$OUT"
 FAILS=0

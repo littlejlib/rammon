@@ -14,7 +14,7 @@ jobs:
         with: { distribution: temurin, java-version: '25', cache: maven }
       - name: Test, then build this version and a newer one to update to
         run: |
-          build() { mvn -B -q -Djrexe -Djr.platforms=macos -Djr.source=url -Drammon.releases=http://127.0.0.1:8000 "$@"; }
+          build() { mvn -B -q -Djrexe -Djr.platforms=macos -Djr.source=url -Drammon.releases=https://localhost:8443 "$@"; }
           version=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version)
           sed -i '' '/<nativeLibraries>/,/<\/nativeLibraries>/d' pom.xml
           build package
@@ -27,8 +27,12 @@ jobs:
           cp target/jr/release/* site/latest/download/
       - name: Drive the installed program
         run: |
-          jwebserver -b 127.0.0.1 -p 8000 -d "$PWD/site" > site.log 2>&1 &
-          sleep 3
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" -keyout key.pem -out cert.pem
+          openssl pkcs12 -export -inkey key.pem -in cert.pem -out site.p12 -passout pass:test
+          sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain cert.pem
+          java ci/HttpsSite.java site site.p12 > site.log 2>&1 &
+          sleep 8
+          curl -fsS -o /dev/null https://localhost:8443/latest/download/rammon.update.json
           bash ci/mac-smoke.sh "$PWD/first"
       - uses: actions/upload-artifact@v4
         if: always()
