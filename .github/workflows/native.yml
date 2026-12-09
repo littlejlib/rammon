@@ -22,6 +22,7 @@ jobs:
           mvn -B -Pnative package
           if ($LASTEXITCODE -ne 0) { exit 1 }
           New-Item -ItemType Directory -Force build\native | Out-Null
+          if (Test-Path target\awt.dll) { throw "AWT reached the Windows native image" }
           Copy-Item target\rammon.dll build\native\
       - name: Build rammon.exe and the release files
         run: mvn -B -Djrexe "-Djr.source=url" package

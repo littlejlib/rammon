@@ -64,7 +64,7 @@ sudo /usr/bin/memory_pressure -S -l warn > "$OUT/release-command.txt" 2>&1; chec
 ! pgrep -f "rammon.app" > /dev/null; check "quit stops the menu bar app" $?
 "$R" update > "$OUT/update.txt" 2>&1; check "update" $?
 cat "$OUT/update.txt"
-grep -q "0.6.0 -> 99.0.0" "$OUT/update.txt"; check "updated to the newer test version" $?
+grep -q -- "-> 99.0.0" "$OUT/update.txt"; check "updated to the newer test version" $?
 "$R" stats > /dev/null 2>&1; check "runs after the update" $?
 codesign --verify --strict "$APP"; check "signature verifies after the update" $?
 

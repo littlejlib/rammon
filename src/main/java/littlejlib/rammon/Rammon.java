@@ -17,9 +17,15 @@ import java.util.*;
 
 public final class Rammon {
 
-    public static void main(String[] args) {
-        var code = System.getProperty("os.name").startsWith("Mac") ? littlejlib.rammon.mac.MacMain.run(args) : run(args);
+    public static void main(String[] args) throws ReflectiveOperationException {
+        var code = System.getProperty("os.name").startsWith("Mac") ? mac(args) : run(args);
         if (code != 0) System.exit(code);
+    }
+
+    /// By a name read at run time, so that the Windows native image never sees the Mac side and its AWT.
+    static int mac(String[] args) throws ReflectiveOperationException {
+        var main = Class.forName(System.getProperty("rammon.mac", "littlejlib.rammon.mac.MacMain"));
+        return (int) main.getMethod("run", String[].class).invoke(null, (Object) args);
     }
 
     /// The exit code. The native library calls this: System.exit there would end the host process.
