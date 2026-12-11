@@ -14,8 +14,14 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    what fills a folder or volume (default C:\): the biggest entries with size on disk, share,
                                    and growth since the previous scan. Uses the saved scan that covers the path, or scans first
                                    (plain mode, no elevation; links and junctions are not followed).
+  rammon disk now [--seconds N] [--top N] [--json]
+                                   each volume: free space, read and write rate, queue length, growth since boot; and the apps
+                                   doing the most file I/O over N seconds (default 3). Needs no elevation.
   rammon disk scan <path>          scan now and save it (memory mapped file; the newest two scans per root are kept)
   rammon disk store                the saved scans and the space they use
+  rammon jvm [--json]              (experimental) the Java programs of yours that publish counters: GC, heap used, committed and max, metaspace, threads, RAM
+  rammon jvm gc <pid> [--json]     ask that one Java program to run a full GC (with its own jcmd), then show heap and RAM before and after, the pause,
+                                   and whether Windows got memory back. Never by itself; the program is not changed. Only your own JVMs.
   rammon leak [--seconds N] [--json]
                                    watch the kernel pool for N seconds (default 60), then say if it looks like a leak
   rammon pool [--top N]            the kernel pool by tag (default 20): which part of Windows or which driver holds its memory.

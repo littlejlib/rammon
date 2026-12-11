@@ -63,6 +63,14 @@ public final class Rammon {
                     System.out.println(Gpu.run(new WinGpuProbe().read(seconds * 1000L), limit, json));
                 }
                 case "disk" -> { return disk(rest, json); }
+                case "jvm" -> {
+                    try {
+                    var ws = (java.util.function.LongUnaryOperator) pid -> new WinProcessProbe().snapshot().stream().filter(p -> p.pid() == pid).mapToLong(littlejlib.rammon.journal.ProcessInfo::workingSet).findFirst().orElse(0);
+                    if (rest.isEmpty()) System.out.println(JvmList.run(ws, json));
+                    else if (rest.size() == 2 && rest.getFirst().equals("gc")) System.out.println(JvmGc.run(Long.parseLong(rest.get(1)), ws, 3, json));
+                    else return fail("Use: rammon jvm   or   rammon jvm gc <pid>");
+                    } catch (IllegalArgumentException | IOException e) { return fail(e.getMessage()); }
+                }
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
                 case "pool" -> System.out.println(String.join("\n", littlejlib.rammon.journal.PoolTag.table(new WinPoolProbe().tags(), number(rest, "--top", 20))));
                 case "trim" -> { return trim(rest, json); }
@@ -160,6 +168,7 @@ public final class Rammon {
         if (rest.remove("--fast")) return fail("--fast (the elevated MFT helper) is not built yet; the plain scan needs no elevation and is the default");
         var path = Path.of(rest.isEmpty() ? "C:\\" : rest.getFirst());
         switch (sub) {
+            case "now" -> System.out.println(DiskNow.run(new WinDiskProbe().read(Math.max(1, number(rest, "--seconds", 3)) * 1000L, journal().usedAtBoot(Instant.now())), top, json));
             case "store" -> System.out.println(Disk.store(scans));
             case "scan" -> {
                 var file = scans.scan(path, n -> System.err.print("\r" + n + " files..."));
