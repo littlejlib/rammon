@@ -31,6 +31,12 @@ jobs:
           $p = Start-Process target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll stats" -Wait -PassThru -RedirectStandardOutput stats.txt -RedirectStandardError err.txt
           Get-Content stats.txt, err.txt
           if ($p.ExitCode -ne 0 -or -not (Select-String -Quiet '^RAM \d+%' stats.txt)) { exit 1 }
+          $bad = 0
+          foreach ($c in 'top 3', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report') {
+            $out = (& target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll" @($c -split ' ') 2>&1 | Out-String)
+            if ($out -match 'Unhandled exception|MissingForeignRegistration|ClassNotFound') { Write-Host "SMOKE FAILED: rammon $c"; Write-Host $out; $bad = 1 } else { Write-Host "smoke ok: rammon $c" }
+          }
+          if ($bad) { exit 1 }
           Get-ChildItem target\jr\release | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with: { name: rammon-release, path: target/jr/release/ }
