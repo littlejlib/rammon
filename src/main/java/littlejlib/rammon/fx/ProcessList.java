@@ -12,13 +12,14 @@ import java.util.stream.Collectors;
 
 import static littlejlib.rammon.fx.Snapshot.size;
 
-/// Apps by RAM, each opening into its processes. Typing searches.
+/// Apps by RAM, each opening into its processes. A filter box narrows them as you type; typing anywhere in the window reaches it.
 final class ProcessList extends VBox {
 
-    final Label search = new Label();
+    final TextField filter = new TextField();
+    final Button back = new Button("← Back");
     final TreeTableView<Row> table = new TreeTableView<>(new TreeItem<>());
     final Set<String> open = new HashSet<>();
-    String typed = "", selectedApp;
+    String selectedApp;
     long selectedPid;
     Snapshot shown;
     boolean filling;
@@ -32,14 +33,31 @@ final class ProcessList extends VBox {
         column("Committed", 80, r -> size(r.committed()));
         column("PID", 60, r -> r.pid() == 0 ? "" : Long.toString(r.pid()));
         VBox.setVgrow(table, Priority.ALWAYS);
-        getChildren().addAll(search, table);
-        table.addEventFilter(KeyEvent.KEY_TYPED, this::type);
+        filter.setPromptText("Filter by name or PID: just start typing, Esc clears");
+        filter.setTooltip(new Tooltip("Filter (just start typing; Esc clears, Down or Enter goes to the list)"));
+        filter.textProperty().addListener((o, was, now) -> { if (shown != null) show(shown); });
+        filter.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.DOWN || e.getCode() == KeyCode.ENTER) {
+                table.requestFocus();
+                e.consume();
+            }
+        });
+        back.setFocusTraversable(false);
+        back.setTooltip(new Tooltip("Back to the app (Backspace)"));
+        back.setOnAction(e -> {
+            up();
+            table.requestFocus();
+        });
+        back.setVisible(false);
+        back.setManaged(false);
+        HBox.setHgrow(filter, Priority.ALWAYS);
+        getChildren().addAll(new HBox(6, filter, back), table);
         table.getSelectionModel().selectedItemProperty().addListener((o, old, item) -> {
+            markBack(item);
             if (filling || item == null) return;
             selectedApp = item.getValue().app();
             selectedPid = item.getValue().pid();
         });
-        type("");
     }
 
     void column(String title, double width, Function<Row, String> text) {
@@ -50,23 +68,43 @@ final class ProcessList extends VBox {
         table.getColumns().add(c);
     }
 
-    void type(KeyEvent e) {
+    String typed() { return filter.getText() == null ? "" : filter.getText(); }
+
+    void type(String text) { filter.setText(text); }
+
+    /// A printable key typed anywhere in the window lands in the filter box.
+    void typeFrom(KeyEvent e) {
         var c = e.getCharacter();
-        if (c.isEmpty() || Character.isISOControl(c.charAt(0)) || c.equals(" ") && typed.isEmpty()) return;
-        type(typed + c);
+        if (filter.isFocused() || c.isEmpty() || Character.isISOControl(c.charAt(0)) || c.equals(" ") && typed().isEmpty()) return;
+        filter.requestFocus();
+        filter.setText(typed() + c);
+        filter.positionCaret(typed().length());
         e.consume();
     }
 
-    void type(String text) {
-        typed = text;
-        search.setText(text.isEmpty() ? "Type to search" : "Search: " + text);
-        if (shown != null) show(shown);
+    /// One level back: from a process row to its app, closed. False when already at the top.
+    boolean up() {
+        var item = table.getSelectionModel().getSelectedItem();
+        if (item == null || item.getParent() == null || item.getParent() == table.getRoot()) return false;
+        var parent = item.getParent();
+        selectedApp = parent.getValue().app();
+        selectedPid = 0;
+        parent.setExpanded(false);
+        table.getSelectionModel().clearAndSelect(table.getRow(parent));
+        return true;
+    }
+
+    void markBack(TreeItem<Row> item) {
+        var deep = item != null && item.getParent() != null && item.getParent() != table.getRoot();
+        back.setVisible(deep);
+        back.setManaged(deep);
     }
 
     void show(Snapshot s) {
         shown = s;
         filling = true;
-        var apps = s.apps().entrySet().stream().filter(e -> matches(e.getKey(), e.getValue()))
+        var apps = s.apps().entrySet().stream().map(e -> Map.entry(e.getKey(), narrow(typed(), e.getKey(), e.getValue())))
+            .filter(e -> !e.getValue().isEmpty())
             .map(e -> app(e.getKey(), e.getValue(), s))
             .sorted(Comparator.comparingLong((TreeItem<Row> i) -> i.getValue().inRam()).reversed()).toList();
         table.getRoot().getChildren().setAll(apps);
@@ -74,10 +112,11 @@ final class ProcessList extends VBox {
         reselect();
     }
 
-    boolean matches(String app, List<ProcessInfo> processes) {
-        var wanted = typed.toLowerCase();
-        return app.toLowerCase().contains(wanted)
-            || processes.stream().anyMatch(p -> p.name().toLowerCase().contains(wanted) || Long.toString(p.pid()).equals(wanted));
+    /// What stays of an app: all of it when its own name matches or nothing was typed, else only the processes whose name or PID matches.
+    static List<ProcessInfo> narrow(String typed, String app, List<ProcessInfo> processes) {
+        var wanted = typed.trim().toLowerCase();
+        if (wanted.isEmpty() || app.toLowerCase().contains(wanted)) return processes;
+        return processes.stream().filter(p -> p.name().toLowerCase().contains(wanted) || Long.toString(p.pid()).equals(wanted)).toList();
     }
 
     TreeItem<Row> app(String name, List<ProcessInfo> processes, Snapshot s) {

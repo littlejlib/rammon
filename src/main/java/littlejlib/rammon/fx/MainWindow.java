@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 import littlejlib.rammon.picture.Kind;
 import littlejlib.rammon.picture.Node;
 
+import java.util.List;
 import java.util.concurrent.*;
 
 import static littlejlib.rammon.fx.Snapshot.size;
@@ -26,6 +27,9 @@ final class MainWindow {
     final MapPane map = new MapPane();
     final ProcessList list = new ProcessList();
     final VBox swap = new VBox(2, swapText, swapBar);
+    final HBox crumbs = new HBox(6);
+    final Button backButton = new Button("â† Back");
+    List<String> crumbed;
     final Actions actions = new Actions(stage, this::refresh);
     final ScheduledExecutorService reader = Executors.newSingleThreadScheduledExecutor(r -> {
         var t = new Thread(r, "rammon-read");
@@ -41,11 +45,15 @@ final class MainWindow {
         var header = new HBox(14, free, figures);
         header.setAlignment(Pos.CENTER_RIGHT);
         swapBar.setMaxWidth(Double.MAX_VALUE);
-        var left = new VBox(8, map, swap);
+        backButton.setFocusTraversable(false);
+        backButton.setTooltip(new Tooltip("Back one level (Backspace)"));
+        backButton.setOnAction(e -> { map.back(); map.requestFocus(); });
+        crumbs.setAlignment(Pos.CENTER_LEFT);
+        var left = new VBox(8, crumbs, map, swap);
         VBox.setVgrow(map, Priority.ALWAYS);
         var split = new SplitPane(left, list);
         split.setDividerPositions(0.6);
-        var keys = new Label("Tab map/list · Arrows choose · Enter opens · Backspace back · Menu key actions · Del end · "
+        var keys = new Label("Tab map/list · Arrows choose · Enter opens · Backspace back · type to filter (/ from the map) · Menu key actions · Del end · "
             + "F8 end app · F6 trim · F4 location · F9 properties · F10 copy · S page file (on map) · F5 refresh · Esc hides");
         keys.getStyleClass().add("keys");
         keys.setWrapText(true);
@@ -58,6 +66,9 @@ final class MainWindow {
         scene.setOnContextMenuRequested(e -> popup(e.getScreenX(), e.getScreenY()));
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> { if (menu != null) menu.hide(); });
         map.onApp = list::select;
+        map.onPath = this::crumbs;
+        scene.addEventFilter(KeyEvent.KEY_TYPED, this::typed);
+        crumbs();
         stage.setTitle("rammon");
         stage.getIcons().add(WindowIcon.draw());
         stage.setScene(scene);
@@ -66,6 +77,35 @@ final class MainWindow {
             ticking = null;
             onHidden.run();
         });
+    }
+
+    /// The way in from all of RAM, one button per step, and Back; rebuilt only when the path changes.
+    void crumbs() {
+        if (map.path.equals(crumbed)) return;
+        crumbed = List.copyOf(map.path);
+        backButton.setDisable(crumbed.isEmpty());
+        crumbs.getChildren().setAll(backButton, step("All RAM", 0));
+        for (var i = 0; i < crumbed.size(); i++) {
+            crumbs.getChildren().add(new Label("\u203a"));
+            crumbs.getChildren().add(step(crumbed.get(i), i + 1));
+        }
+    }
+
+    Button step(String label, int depth) {
+        var b = new Button(label);
+        b.setFocusTraversable(false);
+        b.setDisable(depth == crumbed.size());
+        b.setTooltip(new Tooltip(depth == crumbed.size() ? "Where you are" : "Go back here (Backspace goes up one level)"));
+        b.setOnAction(e -> { map.to(depth); map.requestFocus(); });
+        return b;
+    }
+
+    void typed(KeyEvent e) {
+        if (!map.isFocused()) list.typeFrom(e);
+        else if (e.getCharacter().equals("/")) {
+            list.filter.requestFocus();
+            e.consume();
+        }
     }
 
     void show() {
@@ -119,14 +159,19 @@ final class MainWindow {
     void key(KeyEvent e) {
         var code = e.getCode();
         if (code == KeyCode.TAB) {
-            if (map.isFocused()) list.table.requestFocus();
+            if (map.isFocused()) list.filter.requestFocus();
+            else if (list.filter.isFocused()) list.table.requestFocus();
             else map.requestFocus();
         } else if (code == KeyCode.ESCAPE) {
             if (menu != null && menu.isShowing()) menu.hide();
-            else if (!list.typed.isEmpty()) list.type("");
+            else if (!list.typed().isEmpty()) {
+                list.type("");
+                list.table.requestFocus();
+            }
             else stage.hide();
-        } else if (code == KeyCode.BACK_SPACE && !map.isFocused()) {
-            if (!list.typed.isEmpty()) list.type(list.typed.substring(0, list.typed.length() - 1));
+        } else if (code == KeyCode.BACK_SPACE) {
+            if (map.isFocused() || list.filter.isFocused()) return;
+            if (!list.up() && !list.typed().isEmpty()) list.type(list.typed().substring(0, list.typed().length() - 1));
         } else if (code == KeyCode.F5) refresh();
         else if (code == KeyCode.S && map.isFocused()) {
             swap.setVisible(!swap.isVisible());
@@ -134,7 +179,7 @@ final class MainWindow {
         } else if (code == KeyCode.CONTEXT_MENU) {
             var at = (map.isFocused() ? map : list.table).localToScreen(40, 60);
             popup(at.getX(), at.getY());
-        } else if (!act(code)) return;
+        } else if (code == KeyCode.DELETE && list.filter.isFocused() || !act(code)) return;
         e.consume();
     }
 

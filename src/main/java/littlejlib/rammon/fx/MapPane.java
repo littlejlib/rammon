@@ -23,6 +23,7 @@ final class MapPane extends Region {
     Node root;
     String selected = "";
     Consumer<String> onApp = app -> {};
+    Runnable onPath = () -> {};
 
     MapPane() {
         getChildren().add(canvas);
@@ -76,6 +77,7 @@ final class MapPane extends Region {
         g.clearRect(0, 0, getWidth(), getHeight());
         if (root == null) return;
         var node = current();
+        onPath.run();
         blocks = node.children();
         if (blocks.isEmpty()) return;
         if (child(node, selected) == null) selected = blocks.getFirst().label();
@@ -156,9 +158,19 @@ final class MapPane extends Region {
         choose(target.children().getFirst().label());
     }
 
-    void back() {
-        if (path.isEmpty()) return;
+    /// One level out. False at the top.
+    boolean back() {
+        if (path.isEmpty()) return false;
         selected = path.removeLast();
+        draw();
+        return true;
+    }
+
+    /// Out to the first `depth` steps of the path (0 = all of RAM), keeping the step left behind highlighted.
+    void to(int depth) {
+        if (depth < 0 || depth >= path.size()) return;
+        selected = path.get(depth);
+        path.subList(depth, path.size()).clear();
         draw();
     }
 
@@ -175,7 +187,7 @@ final class MapPane extends Region {
             case LEFT, UP -> move(-1);
             case ENTER -> zoom();
             case BACK_SPACE -> back();
-            case HOME -> { path.clear(); draw(); }
+            case HOME -> to(0);
             default -> { return; }
         }
         e.consume();
