@@ -24,7 +24,13 @@ final class Report {
         out.addAll(List.of("", "## Last 24 hours (" + day.size() + (day.size() == 1 ? " sample, taken " : " samples since ") + WHEN.format(day.getFirst().time()) + ")", "",
             line("Free for programs (available RAM)", day, Sample::available), line(MAC ? "In use, including swap on disk" : "Promised to programs (committed)", day, Sample::committed)));
         if (!MAC) out.addAll(List.of(line("Held by Windows and drivers, can move to disk", day, Sample::pagedPool), line("Held by Windows and drivers, stays in RAM", day, Sample::nonPagedPool)));
-        if (now.tokens() >= 0) out.add("- Security tokens (Windows' internal sign-in records; a few thousand is usual): " + now.tokens());
+        if (!MAC && now.compressed() >= 0) out.add("- Memory compression (idle memory squeezed to save RAM, counted in no app): now " + of(now.compressed()));
+        if (now.tokens() >= 0) out.add("- Security tokens (Windows' internal sign-in records; about 4,500 after a restart, " + Rules.MANY_TOKENS + " or more is high): " + now.tokens());
+        if (now.bootKnown()) {
+            out.add("- Up since " + WHEN.format(now.boot()) + " (" + Rules.uptime(now) + ").");
+            Rules.sinceBoot(day, now).ifPresent(atBoot -> out.add("- Windows kernel memory: " + of(now.kernel()) + " now, " + of(atBoot)
+                + " at the first sample after that restart (" + signed(now.kernel() - atBoot) + ")."));
+        }
         out.addAll(List.of("", "## Largest apps now (memory of its own, and the change over the period above)", ""));
         for (var a : now.apps().stream().limit(12).toList()) out.add(app(a, Growth.find(day.getFirst(), a.name())));
         out.addAll(meanings(now));

@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 
 /** tick() every 30 minutes records, checks and returns only newly raised alerts. */
@@ -22,6 +21,13 @@ public final class Journal {
     final PoolProbe pool;
     final Path dir;
     final JournalFiles files;
+    volatile Sample latest;
+
+    /** The lines the tray menu shows from the latest sample: uptime and the two figures that grow with it. Empty before the first sample. */
+    public List<String> glance(Instant now) {
+        var s = latest;
+        return s == null ? List.of() : Rules.glance(s, now);
+    }
 
     public Journal(MemoryProbe memory, ProcessProbe processes, PoolProbe pool, Path dir) {
         this.memory = memory;
@@ -37,8 +43,13 @@ public final class Journal {
         var m = memory.read();
         var tags = pool.tags();
         var tokens = tags.stream().filter(t -> t.tag().equals("Toke")).mapToLong(PoolTag::live).findFirst().orElse(-1);
-        files.append(new Sample(now, m.total(), m.available(), m.committed(), m.commitLimit(), m.pagedPool(), m.nonPagedPool(),
-            tokens, AppUse.top(processes.snapshot(), APPS_KEPT)));
+        var all = processes.snapshot();
+        var boot = all.stream().filter(p -> p.pid() == 4 && p.started().isAfter(Instant.EPOCH)).map(ProcessInfo::started).findFirst().orElse(Instant.EPOCH);
+        var compressed = all.stream().filter(p -> p.name().equals("Memory Compression")).mapToLong(ProcessInfo::workingSet).findFirst().orElse(-1);
+        var sample = new Sample(now, m.total(), m.available(), m.committed(), m.commitLimit(), m.pagedPool(), m.nonPagedPool(),
+            tokens, boot, compressed, AppUse.top(all, APPS_KEPT));
+        files.append(sample);
+        latest = sample;
         var active = Rules.check(files.last(WEEK, now));
         var fresh = new AlertState(dir).fresh(active, now);
         if (!fresh.isEmpty()) evidence(now, active, tags);
@@ -51,8 +62,7 @@ public final class Journal {
     }
 
     void evidence(Instant now, List<Alert> active, List<PoolTag> tags) {
-        var top = tags.stream().sorted(Comparator.comparingLong(PoolTag::bytes).reversed()).limit(15)
-            .map(t -> "- " + t.tag() + ": " + Size.of(t.bytes()) + " (paged " + Size.of(t.pagedBytes()) + "), " + t.live() + " live").toList();
+        var top = PoolTag.table(tags, 15);
         try {
             var folder = Files.createDirectories(dir.resolve("alerts"));
             Files.writeString(folder.resolve(now.toString().substring(0, 19).replace(":", "") + "Z.md"),

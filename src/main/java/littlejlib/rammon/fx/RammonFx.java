@@ -158,6 +158,13 @@ public final class RammonFx extends Application {
     List<MenuItem> menu() {
         var items = new ArrayList<MenuItem>();
         if (unseen != null) items.addAll(List.of(item("Alert: " + unseen, this::openAlerts), new SeparatorMenuItem()));
+        var glance = journaling.glance();
+        for (var line : glance) {
+            var info = new MenuItem(line);
+            info.setDisable(true);
+            items.add(info);
+        }
+        if (!glance.isEmpty()) items.add(new SeparatorMenuItem());
         items.addAll(List.of(
             item("RAM map and processes", this::open),
             item("Task Manager", () -> WinProcessActions.open("taskmgr.exe")),

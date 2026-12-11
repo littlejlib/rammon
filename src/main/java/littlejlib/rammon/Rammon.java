@@ -50,6 +50,7 @@ public final class Rammon {
                     System.out.println(Top.run(new WinProcessProbe().snapshot(), limit, json));
                 }
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
+                case "pool" -> System.out.println(String.join("\n", littlejlib.rammon.journal.PoolTag.table(new WinPoolProbe().tags(), number(rest, "--top", 20))));
                 case "trim" -> { return trim(rest, json); }
                 case "report" -> System.out.println(journal().report(Instant.now()));
                 case "map" -> System.out.println(WinRamPicture.save(!rest.contains("--no-open")));

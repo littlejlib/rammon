@@ -30,6 +30,9 @@ public final class Journaling {
         }, FIRST_SECONDS, PERIOD_SECONDS, TimeUnit.SECONDS);
     }
 
+    /** Uptime, tokens and compression from the latest sample, for the tray menu. */
+    public java.util.List<String> glance() { return journal.glance(Instant.now()); }
+
     public boolean on() { return !Files.exists(off); }
 
     public void toggle() {

@@ -4,6 +4,8 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
   rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed
   rammon leak [--seconds N] [--json]
                                    watch the kernel pool for N seconds (default 60), then say if it looks like a leak
+  rammon pool [--top N]            the kernel pool by tag (default 20): which part of Windows or which driver holds its memory.
+                                   Toke is security tokens. Needs no elevation.
   rammon trim <app> [--dry-run] [--wait N] [--json]
                                    move one app's idle memory out of RAM; nothing is closed or lost, it returns when used.
                                    <app> is a name from `rammon top`. Run with --dry-run first. Do not trim during a call.

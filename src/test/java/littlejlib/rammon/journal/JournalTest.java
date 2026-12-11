@@ -28,7 +28,7 @@ class JournalTest {
     @TempDir Path dir;
 
     static Sample sample(Instant t, long available, long kernel, long appBytes) {
-        return new Sample(t, 16 * GB, available, 8 * GB, 20 * GB, kernel, 0, 4000,
+        return new Sample(t, 16 * GB, available, 8 * GB, 20 * GB, kernel, 0, 4000, Instant.EPOCH, -1,
             List.of(new AppUse("a\"b\\c.exe", 1, appBytes, appBytes, 10, T)));
     }
 
@@ -66,6 +66,30 @@ class JournalTest {
         assertTrue(sample.tokens() > 100 && !sample.apps().isEmpty(), "tokens " + sample.tokens());
         assertTrue(journal.report(now).contains("## Largest apps now"));
         Files.writeString(Path.of("target", "sample-report.md"), journal.report(now));
+    }
+
+    static Sample booted(Instant t, Instant boot, long kernel, long tokens) {
+        return new Sample(t, 16 * GB, 8 * GB, 8 * GB, 20 * GB, kernel, 0, tokens, boot, 300 * Size.MB, List.of());
+    }
+
+    @Test void slowGrowthSinceBootAndATokenLevelAlertWithoutAnyJump() {
+        var boot = T.minus(Duration.ofDays(2));
+        var history = List.of(booted(boot.plusSeconds(600), boot, 4 * GB / 5, 4500), booted(T.minus(Duration.ofDays(1)), boot, 2 * GB, 9000), booted(T, boot, 12 * GB / 5, 50_500));
+        assertEquals(List.of("kernel", "tokens"), Rules.check(history).stream().map(Alert::key).toList());
+        assertTrue(Rules.check(history).getFirst().detail().contains("grown by 1.6 GB"), Rules.check(history).getFirst().detail());
+        assertTrue(Rules.check(history).getLast().detail().contains("2 d 0 h up"), Rules.check(history).getLast().detail());
+        var fresh = List.of(booted(boot.plusSeconds(600), boot, GB, 4500), booted(T, boot, 3 * GB / 2, 14_000));
+        assertTrue(Rules.check(fresh).isEmpty());
+    }
+
+    @Test void aLineWithoutBootStillReadsAndTheNewFieldsRoundTrip() {
+        var old = "{\"time\":\"2030-01-10T12:00:00Z\",\"total\":1,\"available\":1,\"committed\":1,\"commitLimit\":1,\"pagedPool\":1,\"nonPagedPool\":1,\"tokens\":5,\"apps\":[]}";
+        var s = SampleLine.read(old);
+        assertFalse(s.bootKnown());
+        assertEquals(-1, s.compressed());
+        var now = booted(T, T.minus(Duration.ofHours(30)), GB, 4500);
+        assertEquals(now, SampleLine.read(SampleLine.write(now)));
+        assertEquals(List.of("Up 1 d 6 h", "Security tokens 4,500", "Compressed memory 300 MB"), Rules.glance(now, T));
     }
 
     @Test void aNewAlertSavesEvidenceWithPoolTags() throws Exception {

@@ -1,6 +1,7 @@
 package littlejlib.rammon.journal;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +12,10 @@ import static littlejlib.rammon.journal.Size.*;
 /** What is wrong right now. history is oldest first and ends with the latest sample. */
 final class Rules {
 
-    static final long MANY_TOKENS = 200_000;
+    /** A fresh boot has about 4,500; 50,500 was seen after 2.5 days (PRP 0009), so this is a level, not a rate. */
+    static final long MANY_TOKENS = 15_000;
+    /** Kernel pool above the first figure of this boot by this much is slow growth, even when no hour shows a jump. */
+    static final long POOL_RISE = 3 * GB / 2;
     static final String KERNEL_ADVICE = "No app list will show this memory. Restart (Restart, not Shut down) to get it back, "
         + "and install pending Windows updates. If it climbs again, give the saved alert file to someone technical or an AI assistant: its last section shows what is holding the memory.";
     static final String TOKEN_ADVICE = "Install the latest Windows updates, then Restart. One known cause on some Windows 11 builds is "
@@ -22,8 +26,8 @@ final class Rules {
         var now = history.getLast();
         var out = new ArrayList<Alert>();
         kernel(history, now).ifPresent(out::add);
-        if (now.tokens() >= MANY_TOKENS) out.add(new Alert("tokens", KERNEL_LEAK, "Windows is leaking security tokens",
-            now.tokens() + " tokens are alive; a few thousand is usual.", TOKEN_ADVICE));
+        if (now.tokens() >= MANY_TOKENS) out.add(new Alert("tokens", KERNEL_LEAK, "Windows security tokens are piling up",
+            now.tokens() + " tokens are alive" + up(now) + "; about 4,500 is usual after a restart.", TOKEN_ADVICE));
         low(history, now).ifPresent(out::add);
         out.addAll(Growth.check(history));
         return out;
@@ -37,7 +41,33 @@ final class Rules {
             .mapToLong(Sample::kernel).min();
         if (lowest.isPresent() && held >= 5 * GB / 2 && held >= 2 * lowest.getAsLong())
             return Optional.of(kernelAlert(now, "It was " + of(lowest.getAsLong()) + " within the last week."));
+        var atBoot = sinceBoot(history, now);
+        if (atBoot.isPresent() && now.kernel() - atBoot.getAsLong() >= POOL_RISE)
+            return Optional.of(kernelAlert(now, "It has grown by " + of(now.kernel() - atBoot.getAsLong()) + " since " + of(atBoot.getAsLong()) + " at the first sample after the last restart" + up(now) + "."));
         return Optional.empty();
+    }
+
+    /** The lowest kernel pool of the samples taken since the machine last started; empty when the boot time is not recorded. */
+    static java.util.OptionalLong sinceBoot(List<Sample> history, Sample now) {
+        if (!now.bootKnown()) return java.util.OptionalLong.empty();
+        return history.stream().filter(s -> s.boot().equals(now.boot())).mapToLong(Sample::kernel).min();
+    }
+
+    /** " after 2 days 3 hours up", or "" when the boot time is not recorded. */
+    static String up(Sample now) { return now.bootKnown() ? " after " + uptime(now) + " up" : ""; }
+
+    static String uptime(Sample now) {
+        var d = Duration.between(now.boot(), now.time());
+        return d.toDays() > 0 ? d.toDays() + " d " + d.toHoursPart() + " h" : d.toHours() + " h " + d.toMinutesPart() + " min";
+    }
+
+    /** Tray menu lines: how long Windows has been up, and the figures that grow with it. */
+    static List<String> glance(Sample s, Instant now) {
+        var out = new ArrayList<String>();
+        if (s.bootKnown()) out.add("Up " + uptime(new Sample(now, 0, 0, 0, 0, 0, 0, s.tokens(), s.boot(), s.compressed(), List.of())));
+        if (s.tokens() >= 0) out.add("Security tokens " + String.format(java.util.Locale.ROOT, "%,d", s.tokens()) + (s.tokens() >= MANY_TOKENS ? " (high, restart)" : ""));
+        if (s.compressed() >= 0) out.add("Compressed memory " + of(s.compressed()));
+        return out;
     }
 
     static Alert kernelAlert(Sample now, String why) {
