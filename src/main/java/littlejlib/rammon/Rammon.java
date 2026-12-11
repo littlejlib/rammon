@@ -190,7 +190,7 @@ public final class Rammon {
     }
 
     static Journal journal() {
-        return new Journal(new WinMemoryProbe(), new WinProcessProbe(), new WinPoolProbe(), Journal.defaultDir());
+        return new Journal(new WinMemoryProbe(), new WinProcessProbe(), new WinPoolProbe(), Journal.defaultDir()).withSensors(new WinSensorProbe());
     }
 
     static int install(boolean startup) {

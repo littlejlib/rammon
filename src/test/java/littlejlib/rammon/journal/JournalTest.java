@@ -68,6 +68,16 @@ class JournalTest {
         Files.writeString(Path.of("target", "sample-report.md"), journal.report(now));
     }
 
+    @Test @EnabledOnOs(OS.WINDOWS) void ticksWithSensorsOnThisMachine() throws Exception {
+        var journal = new Journal(new WinMemoryProbe(), new WinProcessProbe(), new WinPoolProbe(), dir).withSensors(new littlejlib.rammon.journal.win.WinSensorProbe());
+        var now = Instant.now();
+        journal.tick(now);
+        var sensors = new JournalFiles(dir).last(Duration.ofMinutes(1), now).getLast().sensors();
+        assertTrue(sensors.known() && !sensors.volumes().isEmpty(), sensors.toString());
+        assertTrue(journal.report(now).contains("## CPU, GPU and disk"));
+        journal.heat(now);
+    }
+
     static Sample booted(Instant t, Instant boot, long kernel, long tokens) {
         return new Sample(t, 16 * GB, 8 * GB, 8 * GB, 20 * GB, kernel, 0, tokens, boot, 300 * Size.MB, List.of());
     }

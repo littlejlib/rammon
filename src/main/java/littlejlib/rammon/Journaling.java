@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 /// Runs the journal in the resident app: a sample every 30 minutes off the UI thread, unless switched off.
 public final class Journaling {
 
-    static final long FIRST_SECONDS = 30, PERIOD_SECONDS = 1800;
+    static final long FIRST_SECONDS = 30, PERIOD_SECONDS = 1800, HEAT_FIRST_SECONDS = 90, HEAT_PERIOD_SECONDS = 60;
 
     final Journal journal;
     final Path dir = Journal.defaultDir(), off = dir.resolve("journal.off");
@@ -28,6 +28,11 @@ public final class Journaling {
                 sampled.run();
             } catch (Throwable t) { t.printStackTrace(); }
         }, FIRST_SECONDS, PERIOD_SECONDS, TimeUnit.SECONDS);
+        timer.scheduleWithFixedDelay(() -> {
+            if (!on()) return;
+            try { journal.heat(Instant.now()).forEach(alert); }
+            catch (Throwable t) { t.printStackTrace(); }
+        }, HEAT_FIRST_SECONDS, HEAT_PERIOD_SECONDS, TimeUnit.SECONDS);
     }
 
     /** Uptime, tokens and compression from the latest sample, for the tray menu. */

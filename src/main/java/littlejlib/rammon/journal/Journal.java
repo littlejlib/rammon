@@ -21,7 +21,20 @@ public final class Journal {
     final PoolProbe pool;
     final Path dir;
     final JournalFiles files;
+    final Heat heat = new Heat();
+    SensorProbe sensors = () -> Sensors.NONE;
     volatile Sample latest;
+
+    /** Adds the CPU, GPU and disk sensors to every sample and to heat(). */
+    public Journal withSensors(SensorProbe probe) {
+        sensors = probe;
+        return this;
+    }
+
+    /** About once a minute: reads the sensors and returns the newly raised level alerts (CPU, GPU, disk). */
+    public List<Alert> heat(Instant now) {
+        return new AlertState(dir).fresh(heat.observe(sensed(), now), now);
+    }
 
     /** The lines the tray menu shows from the latest sample: uptime and the two figures that grow with it. Empty before the first sample. */
     public List<String> glance(Instant now) {
@@ -47,13 +60,18 @@ public final class Journal {
         var boot = all.stream().filter(p -> p.pid() == 4 && p.started().isAfter(Instant.EPOCH)).map(ProcessInfo::started).findFirst().orElse(Instant.EPOCH);
         var compressed = all.stream().filter(p -> p.name().equals("Memory Compression")).mapToLong(ProcessInfo::workingSet).findFirst().orElse(-1);
         var sample = new Sample(now, m.total(), m.available(), m.committed(), m.commitLimit(), m.pagedPool(), m.nonPagedPool(),
-            tokens, boot, compressed, AppUse.top(all, APPS_KEPT));
+            tokens, boot, compressed, AppUse.top(all, APPS_KEPT), sensed());
         files.append(sample);
         latest = sample;
         var active = Rules.check(files.last(WEEK, now));
         var fresh = new AlertState(dir).fresh(active, now);
         if (!fresh.isEmpty()) evidence(now, active, tags);
         return fresh;
+    }
+
+    /** A failing sensor must never stop the memory journal. */
+    Sensors sensed() {
+        try { return sensors.read(); } catch (RuntimeException | LinkageError e) { return Sensors.NONE; }
     }
 
     /** The report over what is already recorded; it takes no new sample. */

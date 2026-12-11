@@ -31,6 +31,7 @@ final class Report {
             Rules.sinceBoot(day, now).ifPresent(atBoot -> out.add("- Windows kernel memory: " + of(now.kernel()) + " now, " + of(atBoot)
                 + " at the first sample after that restart (" + signed(now.kernel() - atBoot) + ")."));
         }
+        out.addAll(SensorLines.lines(day));
         out.addAll(List.of("", "## Largest apps now (memory of its own, and the change over the period above)", ""));
         for (var a : now.apps().stream().limit(12).toList()) out.add(app(a, Growth.find(day.getFirst(), a.name())));
         out.addAll(meanings(now));
@@ -55,6 +56,8 @@ final class Report {
             case KERNEL_LEAK -> "**Likely a kernel leak:** Windows itself or a driver is holding memory.";
             case APP_GROWING -> "**Likely one app leaking:** its memory only goes up.";
             case TOO_MUCH_OPEN -> "**Likely too much open at once** for the installed RAM.";
+            case HEAT -> "**Something is working hard:** an app is keeping the CPU or the graphics card busy, which is what makes the fan loud.";
+            case DISK_LOW -> "**A drive is nearly full.**";
         };
     }
 
