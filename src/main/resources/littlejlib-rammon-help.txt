@@ -2,6 +2,20 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
 
   rammon stats [--json]            RAM, committed memory and kernel pool right now
   rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed
+  rammon cpu [--seconds N] [--limit N] [--json]
+                                   CPU use over N seconds (default 3): the machine, privileged and interrupt time, the clock
+                                   against its maximum, and the apps using the most; all processes of one app are summed.
+                                   Needs no elevation. This is the answer to "what is making the fan loud".
+  rammon gpu [--seconds N] [--limit N] [--json]
+                                   GPU use over N seconds (default 3) per app from the Windows GPU Engine counters (any vendor),
+                                   the busiest engine and adapter of each app, and per adapter the temperature, power and clock
+                                   where the vendor library is present (NVIDIA). Needs no elevation.
+  rammon disk map [path] [--top N] [--depth D] [--rescan] [--json]
+                                   what fills a folder or volume (default C:\): the biggest entries with size on disk, share,
+                                   and growth since the previous scan. Uses the saved scan that covers the path, or scans first
+                                   (plain mode, no elevation; links and junctions are not followed).
+  rammon disk scan <path>          scan now and save it (memory mapped file; the newest two scans per root are kept)
+  rammon disk store                the saved scans and the space they use
   rammon leak [--seconds N] [--json]
                                    watch the kernel pool for N seconds (default 60), then say if it looks like a leak
   rammon pool [--top N]            the kernel pool by tag (default 20): which part of Windows or which driver holds its memory.

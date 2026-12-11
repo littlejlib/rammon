@@ -49,6 +49,20 @@ public final class Rammon {
                     if (!rest.isEmpty()) limit = Integer.parseInt(rest.removeFirst());
                     System.out.println(Top.run(new WinProcessProbe().snapshot(), limit, json));
                 }
+                case "cpu" -> {
+                    var seconds = Math.max(1, number(rest, "--seconds", 3));
+                    var limit = number(rest, "--limit", 10);
+                    var probe = new WinCpuProbe();
+                    var first = probe.read();
+                    Thread.sleep(seconds * 1000L);
+                    System.out.println(Cpu.run(littlejlib.rammon.journal.CpuUse.between(first, probe.read()), limit, json));
+                }
+                case "gpu" -> {
+                    var seconds = Math.max(1, number(rest, "--seconds", 3));
+                    var limit = number(rest, "--limit", 10);
+                    System.out.println(Gpu.run(new WinGpuProbe().read(seconds * 1000L), limit, json));
+                }
+                case "disk" -> { return disk(rest, json); }
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
                 case "pool" -> System.out.println(String.join("\n", littlejlib.rammon.journal.PoolTag.table(new WinPoolProbe().tags(), number(rest, "--top", 20))));
                 case "trim" -> { return trim(rest, json); }
@@ -131,6 +145,38 @@ public final class Rammon {
         if (!json) return Display.of(s).tooltip();
         return Json.of(Json.map("percent", s.percent(), "usedBytes", s.used(), "totalBytes", s.total(), "committedBytes", s.committed(),
             "commitLimitBytes", s.commitLimit(), "pagedPoolBytes", s.pagedPool(), "nonPagedPoolBytes", s.nonPagedPool()));
+    }
+
+    /// `rammon disk scan|map|store`: the plain scan (no elevation), saved as a memory mapped file, and read from there.
+    static int disk(List<String> rest, boolean json) throws IOException {
+        var sub = rest.isEmpty() ? "map" : rest.removeFirst();
+        var scans = new littlejlib.rammon.disk.Scans(Journal.defaultDir().resolve("disk"));
+        var top = number(rest, "--top", 20);
+        var depth = number(rest, "--depth", 1);
+        var rescan = rest.remove("--rescan");
+        if (rest.remove("--fast")) return fail("--fast (the elevated MFT helper) is not built yet; the plain scan needs no elevation and is the default");
+        var path = Path.of(rest.isEmpty() ? "C:\\" : rest.getFirst());
+        switch (sub) {
+            case "store" -> System.out.println(Disk.store(scans));
+            case "scan" -> {
+                var file = scans.scan(path, n -> System.err.print("\r" + n + " files..."));
+                System.err.println("\r" + Disk.size(java.nio.file.Files.size(file)) + " saved: " + file);
+            }
+            case "map" -> {
+                var saved = rescan ? java.util.Optional.<littlejlib.rammon.disk.Scans.Saved>empty() : scans.covering(path);
+                if (saved.isEmpty()) {
+                    System.err.println("Scanning " + path + " (plain mode, no elevation) ...");
+                    scans.scan(path, n -> System.err.print("\r" + n + " files..."));
+                    System.err.println();
+                    saved = scans.covering(path);
+                }
+                var all = scans.of(saved.orElseThrow().key());
+                var previous = all.size() > 1 ? all.get(1).file() : null;
+                System.out.println(Disk.show(all.getFirst().file(), previous, path.toAbsolutePath().normalize().toString(), top, depth, json));
+            }
+            default -> { return fail("Use: rammon disk map <path> | scan <path> | store"); }
+        }
+        return 0;
     }
 
     static int help() throws IOException {

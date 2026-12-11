@@ -20,6 +20,12 @@ final class SystemQuery {
 
     SystemQuery(int what) { this.what = what; }
 
+    /** For answers whose size the kernel insists on exactly, such as one record per processor. */
+    SystemQuery(int what, int capacity) {
+        this.what = what;
+        this.capacity = capacity;
+    }
+
     <T> T read(Function<MemorySegment, T> parse) {
         try (var arena = Arena.ofConfined()) {
             var needed = arena.allocate(JAVA_INT);
