@@ -58,6 +58,9 @@ public final class Journal {
         watches = new Watches(dir);
     }
 
+    /// The samples of the last `span`, oldest first.
+    public List<Sample> samples(Duration span, Instant now) { return files.last(span, now); }
+
     public static Path defaultDir() { return Path.of(System.getProperty("user.home"), "littlejlib", "rammon"); }
 
     public List<Alert> tick(Instant now) {

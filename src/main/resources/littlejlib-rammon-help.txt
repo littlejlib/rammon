@@ -34,6 +34,18 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    move one app's idle memory out of RAM; nothing is closed or lost, it returns when used.
                                    <app> is a name from `rammon top`. Run with --dry-run first. Do not trim during a call.
                                    Reports RAM before, after, and N seconds later (default 10).
+  rammon temp [--do <class>...] [--json]
+                                   what can be freed by safe class: temp (older than a day), caches, recycle, crashdumps, installers (older than 30 days),
+                                   and windows-temp (needs admin: listed with its command, never attempted). A dry run unless --do names the classes.
+                                   Never touches a file held open, anything newer than the class age, or the current session. Prints what was freed.
+  rammon startup [disable|enable <name>] [disabled] [--dry-run] [--json]
+                                   what starts at logon (Run keys, startup folders, logon tasks, automatic services that are not Windows'),
+                                   each with the RAM it holds now and how often the journal saw it busy. disable moves the entry to a disabled
+                                   list (startup-disabled.json) and enable puts it back; nothing is removed without that command. Machine-wide
+                                   entries and services print "needs admin" with the exact command and are never attempted.
+  rammon idlers [--hours N] [--top N] [--json]
+                                   apps that sit in RAM and were never among the busy ones in the journal for N hours (default 6), ranked by
+                                   RAM times hours idle, each with a suggestion: do not start at logon, close, or trim. The foreground app is left out.
   rammon report                    markdown summary of the last 24 hours of samples
   rammon map [--no-open]           draw all installed RAM as one SVG picture (apps by private working set,
                                    Windows and drivers, cache, free), print its path and open it

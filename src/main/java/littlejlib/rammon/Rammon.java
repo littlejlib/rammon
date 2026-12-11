@@ -78,6 +78,9 @@ public final class Rammon {
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
                 case "pool" -> System.out.println(String.join("\n", littlejlib.rammon.journal.PoolTag.table(new WinPoolProbe().tags(), number(rest, "--top", 20))));
                 case "trim" -> { return trim(rest, json); }
+                case "startup" -> { return littlejlib.rammon.cli.StartupCmd.run(rest, json, journal()); }
+                case "idlers" -> { return littlejlib.rammon.cli.Idlers.run(rest, json, journal(), number(rest, "--hours", 6), number(rest, "--top", 15)); }
+                case "temp" -> { return littlejlib.rammon.cli.TempCmd.run(rest, json); }
                 case "report" -> System.out.println(journal().report(Instant.now()));
                 case "map" -> System.out.println(WinRamPicture.save(!rest.contains("--no-open")));
                 case "web" -> web(!rest.contains("--no-open"));
