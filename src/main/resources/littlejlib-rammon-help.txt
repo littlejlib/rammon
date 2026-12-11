@@ -10,6 +10,13 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    GPU use over N seconds (default 3) per app from the Windows GPU Engine counters (any vendor),
                                    the busiest engine and adapter of each app, and per adapter the temperature, power and clock
                                    where the vendor library is present (NVIDIA). Needs no elevation.
+  rammon guests [--every SEC [--minutes N]] [--json]
+                                   the guests: each WSL2 distro, the WSM Mac and the Android subsystem. State, its settings (.wslconfig caps,
+                                   WSM vCPUs and RAM), and for a RUNNING guest its RAM (used, cache, free), memory pressure, load and three busiest
+                                   processes, read with read-only commands (wsl.exe, WSM's SSH key, adb), plus what the VM costs this PC (RAM, committed,
+                                   CPU). A stopped guest is listed as stopped and never started, with its last known numbers and their age.
+                                   --every repeats it every SEC seconds for N minutes (default 10), then ends. Needs no elevation.
+  rammon guest <name> [--json]     one guest by name (a distro name, wsm or mac, wsa or android)
   rammon disk map [path] [--top N] [--depth D] [--rescan] [--json]
                                    what fills a folder or volume (default C:\): the biggest entries with size on disk, share,
                                    and growth since the previous scan. Uses the saved scan that covers the path, or scans first

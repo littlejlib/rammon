@@ -63,6 +63,7 @@ public final class Rammon {
                     System.out.println(Gpu.run(new WinGpuProbe().read(seconds * 1000L), limit, json));
                 }
                 case "disk" -> { return disk(rest, json); }
+                case "guests", "guest" -> { return guests(verb, rest, json); }
                 case "jvm" -> {
                     try {
                     var ws = (java.util.function.LongUnaryOperator) pid -> new WinProcessProbe().snapshot().stream().filter(p -> p.pid() == pid).mapToLong(littlejlib.rammon.journal.ProcessInfo::workingSet).findFirst().orElse(0);
@@ -138,6 +139,38 @@ public final class Rammon {
         server.awaitIdle(Duration.ofMinutes(5));
     }
 
+
+    /// `rammon guests` (every guest) and `rammon guest <name>`; `--every SECONDS [--minutes N]` repeats it as a watch that ends by itself.
+    static int guests(String verb, List<String> rest, boolean json) throws InterruptedException {
+        var every = number(rest, "--every", 0);
+        var minutes = number(rest, "--minutes", 10);
+        if (verb.equals("guest") && rest.size() != 1) return fail("Name one guest: rammon guest <name> [--json]. See the names with: rammon guests");
+        var store = Journal.defaultDir().resolve("guests");
+        var wslconfig = Path.of(System.getProperty("user.home"), ".wslconfig");
+        var until = Instant.now().plus(Duration.ofMinutes(minutes));
+        do {
+            var now = Instant.now();
+            var all = littlejlib.rammon.guest.Guests.collect(littlejlib.rammon.guest.Cmd.SYSTEM, new WinProcessProbe().snapshot(), wslconfig, () -> {
+                try {
+                    var probe = new WinCpuProbe();
+                    var first = probe.read();
+                    Thread.sleep(2000);
+                    return littlejlib.rammon.journal.CpuUse.between(first, probe.read());
+                } catch (InterruptedException e) { Thread.currentThread().interrupt(); return null; }
+            });
+            all = all.stream().map(g -> { littlejlib.rammon.guest.Guests.remember(store, g, now); return g; }).toList();
+            var shown = all;
+            if (verb.equals("guest")) {
+                var one = littlejlib.rammon.guest.Guests.find(all, rest.getFirst());
+                if (one.isEmpty()) return fail("No guest named '" + rest.getFirst() + "'. Guests: " + all.stream().map(littlejlib.rammon.guest.Guest::name).toList());
+                shown = List.of(one.get());
+            }
+            System.out.println(json ? Json.of(verb.equals("guest") ? ((List<?>) littlejlib.rammon.guest.Guests.json(shown, store, now)).getFirst() : littlejlib.rammon.guest.Guests.json(shown, store, now))
+                : littlejlib.rammon.guest.Guests.text(shown, store, now));
+            if (every > 0 && Instant.now().isBefore(until)) Thread.sleep(every * 1000L);
+        } while (every > 0 && Instant.now().isBefore(until));
+        return 0;
+    }
     /// Takes `flag value` out of the arguments.
     static int number(List<String> rest, String flag, int otherwise) {
         var i = rest.indexOf(flag);
