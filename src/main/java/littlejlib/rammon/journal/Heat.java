@@ -17,7 +17,9 @@ public final class Heat {
 
     final Map<String, Instant> since = new HashMap<>();
 
-    public List<Alert> observe(Sensors s, Instant now) {
+    public List<Alert> observe(Sensors s, Instant now) { return observe(s, now, List.of()); }
+
+    public List<Alert> observe(Sensors s, Instant now, List<Watch> watches) {
         var holding = new LinkedHashMap<String, Duration>();
         var alerts = new HashMap<String, Alert>();
         for (var a : s.busy()) {
@@ -30,6 +32,7 @@ public final class Heat {
         for (var v : s.volumes()) if (v.free() < Math.max(FLOOR, v.total() / 20))
             add(holding, alerts, "free:" + v.root(), Duration.ZERO, new Alert("free:" + v.root(), DISK_LOW, v.root() + " has only " + of(v.free()) + " free",
                 of(v.free()) + " of " + of(v.total()) + " is free.", "Clear caches and temp files, or move large folders to another drive. Run rammon disk map " + v.root() + " to see what fills it."));
+        for (var w : watches) watch(w, s, holding, alerts);
         since.keySet().retainAll(holding.keySet());
         var out = new ArrayList<Alert>();
         holding.forEach((key, needed) -> {
@@ -37,6 +40,20 @@ public final class Heat {
             if (Duration.between(from, now).compareTo(needed) >= 0) out.add(alerts.get(key));
         });
         return out;
+    }
+
+    static void watch(Watch w, Sensors s, Map<String, Duration> holding, Map<String, Alert> alerts) {
+        var key = "watch:" + w.kind() + ":" + w.target();
+        var needed = Duration.ofMinutes(w.minutes());
+        switch (w.kind()) {
+            case "free" -> s.volumes().stream().filter(v -> v.root().equalsIgnoreCase(w.target()) && v.free() < (long) w.limit() * GB).findFirst().ifPresent(v ->
+                add(holding, alerts, key, Duration.ZERO, new Alert(key, DISK_LOW, "Watch: " + v.root() + " has " + of(v.free()) + " free", of(v.free()) + " is below your " + w.limit() + " GB watch.", "Run rammon disk map " + v.root())));
+            case "cpu" -> s.busy().stream().filter(a -> a.name().equalsIgnoreCase(w.target()) && a.cpu() >= w.limit()).findFirst().ifPresent(a ->
+                add(holding, alerts, key, needed, new Alert(key, HEAT, "Watch: " + a.name() + " is above " + Sensors.percent(w.limit()) + " CPU", a.name() + " is using " + Sensors.percent(a.cpu()) + " of the whole CPU, above your watch for " + w.minutes() + " minutes.", "See the apps with: rammon cpu")));
+            case "gpu" -> s.busy().stream().filter(a -> a.name().equalsIgnoreCase(w.target()) && a.gpu() >= w.limit()).findFirst().ifPresent(a ->
+                add(holding, alerts, key, needed, new Alert(key, HEAT, "Watch: " + a.name() + " is above " + Sensors.percent(w.limit()) + " GPU", a.name() + " is using " + Sensors.percent(a.gpu()) + " of the graphics card, above your watch for " + w.minutes() + " minutes.", "See the apps with: rammon gpu")));
+            default -> { }
+        }
     }
 
     static void add(Map<String, Duration> holding, Map<String, Alert> alerts, String key, Duration needed, Alert alert) {

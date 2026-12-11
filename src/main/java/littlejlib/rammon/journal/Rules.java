@@ -70,6 +70,17 @@ final class Rules {
         return out;
     }
 
+    /** Tray menu lines from the latest minute: the total CPU and graphics use, the card temperature, and what is hot right now. */
+    static List<String> hot(Sensors s) {
+        if (!s.known()) return List.of();
+        var out = new ArrayList<String>();
+        out.add("CPU " + Sensors.percent(s.cpu()) + (s.maxMhz() > 0 ? String.format(java.util.Locale.ROOT, ", clock %.1f of %.1f GHz", s.mhz() / 1000.0, s.maxMhz() / 1000.0) : "")
+            + (s.gpu() >= 0 ? "   GPU " + Sensors.percent(s.gpu()) + (s.gpuTempC() >= 0 ? " " + s.gpuTempC() + " C" : "") : ""));
+        s.busy().stream().filter(a -> a.cpu() >= 50 || a.gpu() >= 100).limit(3).forEach(a -> out.add("  hot: " + a.name() + " CPU " + Sensors.percent(a.cpu()) + (a.gpu() >= 100 ? ", GPU " + Sensors.percent(a.gpu()) : "")));
+        s.volumes().stream().filter(v -> v.free() < Math.max(20 * GB, v.total() / 10)).forEach(v -> out.add(v.root() + " " + of(v.free()) + " free"));
+        return out;
+    }
+
     static Alert kernelAlert(Sample now, String why) {
         return new Alert("kernel", KERNEL_LEAK, "Windows kernel memory is " + of(now.kernel()), why, KERNEL_ADVICE);
     }

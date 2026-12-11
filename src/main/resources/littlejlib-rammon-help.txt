@@ -17,6 +17,9 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
   rammon disk now [--seconds N] [--top N] [--json]
                                    each volume: free space, read and write rate, queue length, growth since boot; and the apps
                                    doing the most file I/O over N seconds (default 3). Needs no elevation.
+  rammon watch [cpu|gpu <app> --over PERCENT [--for MIN] [--hours H]] [free <C:> --under GB] [remove N]
+                                   list or add a watch; the tray raises an alert when it holds (an app's CPU or GPU share for MIN minutes,
+                                   a volume under GB free). A watch ends by itself after H hours (default 24).
   rammon disk scan <path>          scan now and save it (memory mapped file; the newest two scans per root are kept)
   rammon disk store                the saved scans and the space they use
   rammon jvm [--json]              (experimental) the Java programs of yours that publish counters: GC, heap used, committed and max, metaspace, threads, RAM

@@ -23,6 +23,8 @@ public final class Journal {
     final Path dir;
     final JournalFiles files;
     final Heat heat = new Heat();
+    final Watches watches;
+    volatile Sensors live = Sensors.NONE;
     SensorProbe sensors = () -> Sensors.NONE;
     volatile Sample latest;
 
@@ -34,13 +36,17 @@ public final class Journal {
 
     /** About once a minute: reads the sensors and returns the newly raised level alerts (CPU, GPU, disk). */
     public List<Alert> heat(Instant now) {
-        return new AlertState(dir).fresh(heat.observe(sensed(), now), now);
+        var s = sensed();
+        live = s;
+        return new AlertState(dir).fresh(heat.observe(s, now, watches.active(now)), now);
     }
 
     /** The lines the tray menu shows from the latest sample: uptime and the two figures that grow with it. Empty before the first sample. */
     public List<String> glance(Instant now) {
         var s = latest;
-        return s == null ? List.of() : Rules.glance(s, now);
+        var out = new java.util.ArrayList<>(s == null ? List.<String>of() : Rules.glance(s, now));
+        out.addAll(Rules.hot(live));
+        return out;
     }
 
     public Journal(MemoryProbe memory, ProcessProbe processes, PoolProbe pool, Path dir) {
@@ -49,6 +55,7 @@ public final class Journal {
         this.pool = pool;
         this.dir = dir;
         files = new JournalFiles(dir);
+        watches = new Watches(dir);
     }
 
     public static Path defaultDir() { return Path.of(System.getProperty("user.home"), "littlejlib", "rammon"); }

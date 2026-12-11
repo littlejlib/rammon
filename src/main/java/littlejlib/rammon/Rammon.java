@@ -71,6 +71,10 @@ public final class Rammon {
                     else return fail("Use: rammon jvm   or   rammon jvm gc <pid>");
                     } catch (IllegalArgumentException | IOException e) { return fail(e.getMessage()); }
                 }
+                case "watch" -> {
+                    try { System.out.println(Watch.run(rest, new littlejlib.rammon.journal.Watches(Journal.defaultDir()), Instant.now())); }
+                    catch (IllegalArgumentException e) { return fail(e.getMessage()); }
+                }
                 case "leak" -> System.out.println(Leak.run(new WinMemoryProbe(), new WinPoolProbe(), Math.max(5, number(rest, "--seconds", 60)), json));
                 case "pool" -> System.out.println(String.join("\n", littlejlib.rammon.journal.PoolTag.table(new WinPoolProbe().tags(), number(rest, "--top", 20))));
                 case "trim" -> { return trim(rest, json); }
