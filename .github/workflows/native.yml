@@ -16,11 +16,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: graalvm/setup-graalvm@v1
         with: { distribution: graalvm, java-version: '25', cache: maven, github-token: '${{ secrets.GITHUB_TOKEN }}' }
-      - name: Build fxtray from its source (not on Maven Central yet)
-        shell: pwsh
-        run: |
-          git clone --depth 1 https://github.com/littlejlib/fxtray.git
-          mvn -B -q -f fxtray/pom.xml install -DskipTests
       - name: Test and build the native library
         shell: pwsh
         run: |
