@@ -10,9 +10,9 @@ public final class TreeBuilder {
     public static final int DIR = 1, REPARSE = 2, WINDOWS_OWNED = 4, UNREADABLE = 8;
 
     int n;
-    int[] parent = new int[1 << 16], flags = new int[1 << 16], nameOff = new int[1 << 16], nameLen = new int[1 << 16];
-    long[] size = new long[1 << 16], alloc = new long[1 << 16], mtime = new long[1 << 16];
-    byte[] pool = new byte[1 << 20];
+    int[] parent = new int[64], flags = new int[64], nameOff = new int[64], nameLen = new int[64];
+    long[] size = new long[64], alloc = new long[64], mtime = new long[64];
+    byte[] pool = new byte[1024];
     int poolLen;
 
     public int count() { return n; }
@@ -32,6 +32,25 @@ public final class TreeBuilder {
         this.mtime[n] = mtimeMillis;
         poolLen += bytes.length;
         return n++;
+    }
+
+    /// Appends another small tree: its entry 0 gets `parent` as its parent, the rest keep their shape.
+    void adopt(TreeBuilder sub, int parent) {
+        var base = n;
+        for (var i = 0; i < sub.n; i++) {
+            if (n == this.parent.length) grow();
+            if (poolLen + sub.nameLen[i] > pool.length) pool = Arrays.copyOf(pool, Math.max(pool.length * 2, poolLen + sub.nameLen[i]));
+            System.arraycopy(sub.pool, sub.nameOff[i], pool, poolLen, sub.nameLen[i]);
+            this.parent[n] = sub.parent[i] < 0 ? parent : sub.parent[i] + base;
+            flags[n] = sub.flags[i];
+            nameOff[n] = poolLen;
+            nameLen[n] = sub.nameLen[i];
+            size[n] = sub.size[i];
+            alloc[n] = sub.alloc[i];
+            mtime[n] = sub.mtime[i];
+            poolLen += sub.nameLen[i];
+            n++;
+        }
     }
 
     private void grow() {
