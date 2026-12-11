@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /** tick() every 30 minutes records, checks and returns only newly raised alerts. */
 public final class Journal {
@@ -67,6 +68,15 @@ public final class Journal {
         var fresh = new AlertState(dir).fresh(active, now);
         if (!fresh.isEmpty()) evidence(now, active, tags);
         return fresh;
+    }
+
+    /** Used bytes per volume at the first sample of the current boot, from the journal; empty when the boot or the sensors were not recorded. */
+    public Map<String, Long> usedAtBoot(Instant now) {
+        var week = files.last(WEEK, now);
+        if (week.isEmpty() || !week.getLast().bootKnown()) return Map.of();
+        var boot = week.getLast().boot();
+        return week.stream().filter(s -> s.boot().equals(boot) && s.sensors().known()).findFirst()
+            .map(s -> s.sensors().volumes().stream().collect(java.util.stream.Collectors.toMap(Volume::root, v -> v.total() - v.free(), (a, b) -> a))).orElse(Map.of());
     }
 
     /** A failing sensor must never stop the memory journal. */
