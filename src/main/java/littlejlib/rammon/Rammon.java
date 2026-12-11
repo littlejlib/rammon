@@ -174,6 +174,7 @@ public final class Rammon {
         switch (sub) {
             case "now" -> System.out.println(DiskNow.run(new WinDiskProbe().read(Math.max(1, number(rest, "--seconds", 3)) * 1000L, journal().usedAtBoot(Instant.now())), top, json));
             case "store" -> System.out.println(Disk.store(scans));
+            case "window" -> littlejlib.rammon.fx.Commands.send("disk");
             case "scan" -> {
                 var file = scans.scan(path, n -> System.err.print("\r" + n + " files..."));
                 System.err.println("\r" + Disk.size(java.nio.file.Files.size(file)) + " saved: " + file);

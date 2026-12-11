@@ -108,6 +108,7 @@ public final class RammonFx extends Application {
         switch (word) {
             case "quit" -> quit();
             case "show" -> open();
+            case "disk" -> disk();
             case "test-alert" -> {
                 tray.balloon("rammon", "This is a test alert.", false, this::open);
                 mark("test alert");
@@ -127,6 +128,13 @@ public final class RammonFx extends Application {
     }
 
     void open() { window().show(); }
+
+    DiskWindow disk;
+
+    void disk() {
+        if (disk == null) disk = new DiskWindow();
+        disk.show();
+    }
 
     /// The window is built now, so that the click on the notification finds it ready.
     void critical() {
@@ -167,6 +175,7 @@ public final class RammonFx extends Application {
         if (!glance.isEmpty()) items.add(new SeparatorMenuItem());
         items.addAll(List.of(
             item("RAM map and processes", this::open),
+            item("Disk map", this::disk),
             item("Task Manager", () -> WinProcessActions.open("taskmgr.exe")),
             item("Resource Monitor", () -> WinProcessActions.open("resmon.exe")),
             item("Save RAM picture", () -> Thread.ofPlatform().daemon().start(() -> WinRamPicture.save(true))),
