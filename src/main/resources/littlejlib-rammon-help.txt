@@ -29,6 +29,12 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    Windows and drivers, cache, free), print its path and open it
   rammon web [--no-open]           live, zoomable RAM map in the browser, this computer only; prints its address
                                    and runs until the page has been closed for 5 minutes
+  rammon claude install|uninstall|status [--config-dir <dir>]...
+                                   a UserPromptSubmit hook in Claude Code's settings.json that warns every session when RAM is at
+                                   the soft level (default 72%, hard 78%, in ~/littlejlib/rammon/guard.txt as soft=/hard=).
+                                   Touches only its own entry. Without --config-dir: ~/.claude, CLAUDE_CONFIG_DIR and earlier ones.
+                                   The tray checks RAM every minute and trims Claude Code at the soft level, the next biggest apps
+                                   at the hard level; marker file guard.off switches that off. `rammon update` repairs the hook.
   rammon audio                     is any program playing or recording sound
   rammon show                      open the map and process window of the running tray
   rammon test-alert                show a sample notification from the running tray

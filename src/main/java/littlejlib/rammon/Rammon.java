@@ -77,8 +77,10 @@ public final class Rammon {
                 case "update" -> {
                     var r = rest.contains("--check") ? Updater.check() : Updater.update();
                     System.out.println(r.message());
+                    if (r.ok() && !rest.contains("--check")) littlejlib.rammon.guard.Claude.repair();
                     return r.ok() ? 0 : 1;
                 }
+                case "claude" -> { return littlejlib.rammon.guard.Claude.run(rest); }
                 case "quit" -> quit();
                 case "render" -> Samples.write(Path.of(rest.getFirst()));
                 default -> { return fail("Unknown command '" + verb + "'. See the commands with: rammon help"); }
@@ -101,6 +103,7 @@ public final class Rammon {
             }
             ErrorLog.takeStandardError();
             WinProcessActions.closeOldTray();
+            new littlejlib.rammon.guard.PressureGuard(new WinMemoryProbe(), new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe(), Journal.defaultDir()).start();
             restart = RammonFx.run(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
         }
         if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
