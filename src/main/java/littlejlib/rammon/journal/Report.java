@@ -13,6 +13,9 @@ final class Report {
 
     static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
+    /** An app with this many processes is listed as running in many copies. */
+    static final int MANY_COPIES = 15;
+
     static final boolean MAC = System.getProperty("os.name").startsWith("Mac");
 
     static String write(List<Sample> day, List<Alert> alerts) {
@@ -32,6 +35,9 @@ final class Report {
                 + " at the first sample after that restart (" + signed(now.kernel() - atBoot) + ")."));
         }
         out.addAll(SensorLines.lines(day));
+        var copies = now.apps().stream().filter(a -> a.count() >= MANY_COPIES).map(a -> a.name() + " (" + a.count() + ")").toList();
+        if (!copies.isEmpty()) out.add("- Apps running in many copies at once (each copy has its own overhead): " + String.join(", ", copies) + ".");
+        if (alerts.stream().anyMatch(a -> a.cause() == Cause.KERNEL_LEAK)) out.add("- **Restart suggested** when it suits you: Windows' own memory has grown and only a restart gives it back.");
         out.addAll(List.of("", "## Largest apps now (memory of its own, and the change over the period above)", ""));
         for (var a : now.apps().stream().limit(12).toList()) out.add(app(a, Growth.find(day.getFirst(), a.name())));
         out.addAll(meanings(now));
