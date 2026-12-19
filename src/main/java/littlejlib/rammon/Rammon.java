@@ -42,7 +42,7 @@ public final class Rammon {
             var json = rest.remove("--json");
             var verb = rest.isEmpty() ? "" : rest.removeFirst();
             switch (verb) {
-                case "" -> tray();
+                case "" -> { return tray(); }
                 case "test-alert", "test-pressure", "self-test", "show" -> Commands.send(verb);
                 case "window" -> Commands.send(rest.isEmpty() ? "all" : "focus " + String.join(" ", rest));
                 case "all", "focus", "app" -> {
@@ -120,19 +120,27 @@ public final class Rammon {
         }
     }
 
-    static void tray() throws IOException {
+    static int tray() throws IOException {
         var restart = false;
         try (var only = OneInstance.take()) {
             if (only == null) {
                 Commands.send("show");
-                return;
+                return 0;
             }
+            var console = System.err;
             ErrorLog.takeStandardError();
-            WinProcessActions.closeOldTray();
-            new littlejlib.rammon.guard.PressureGuard(new WinMemoryProbe(), new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe(), Journal.defaultDir()).start();
-            restart = RammonFx.run(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
+            try {
+                WinProcessActions.closeOldTray();
+                new littlejlib.rammon.guard.PressureGuard(new WinMemoryProbe(), new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe(), Journal.defaultDir()).start();
+                restart = RammonFx.run(new Journaling(journal()), new AutoTrim(new WinProcessProbe(), new WinTrimmer(), new WinAudioProbe()));
+            } catch (Throwable t) {
+                t.printStackTrace();
+                StartTrouble.tell(console, t, ErrorLog.file());
+                return 1;
+            }
         }
         if (restart) new ProcessBuilder(JrApp.exe().orElseThrow().toString()).start();
+        return 0;
     }
 
     static void quit() {

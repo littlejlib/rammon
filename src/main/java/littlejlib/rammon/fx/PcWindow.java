@@ -5,7 +5,7 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
-import javafx.stage.Stage;
+import javafx.stage.*;
 import littlejlib.rammon.pc.*;
 
 import java.util.*;
@@ -18,6 +18,8 @@ public final class PcWindow {
     static final String CSS = "/littlejlib/rammon/fx/pc.css";
     static final int REFRESH_SECONDS = 2;
     static final double WIDTH = 1180, HEIGHT = 700, GAP = 10, MAPS = 646.0 / 1150;
+    /// What the window's own frame takes, so that it fits on a small screen.
+    static final double EDGES = 20, TITLE = 45;
 
     final Host host;
     final Supplier<PcSource> opens;
@@ -60,7 +62,8 @@ public final class PcWindow {
         advice.setPrefHeight(26);
         var root = new VBox(6, advice, body, legend);
         root.setPadding(new Insets(8, 10, 7, 10));
-        var scene = new Scene(root, WIDTH, HEIGHT);
+        var screen = Screen.getPrimary().getVisualBounds();
+        var scene = new Scene(root, Math.min(WIDTH, screen.getWidth() - EDGES), Math.min(HEIGHT, screen.getHeight() - TITLE));
         scene.getStylesheets().addAll(MainWindow.CSS, CSS);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keys::pressed);
         scene.addEventFilter(KeyEvent.KEY_TYPED, list::typeFrom);

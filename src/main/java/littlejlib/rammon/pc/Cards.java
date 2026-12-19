@@ -13,7 +13,7 @@ public final class Cards {
             case GpuAdapter.NVIDIA -> "NVIDIA";
             case GpuAdapter.AMD -> "AMD";
             case GpuAdapter.INTEL -> "Intel";
-            default -> a.name();
+            default -> "GPU";
         };
     }
 

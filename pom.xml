@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-rammon</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <name>rammon</name>
     <description>RAM use as a 2-digit number: a Windows tray icon and a macOS menu bar icon.</description>
     <url>https://github.com/littlejlib/rammon</url>
@@ -150,6 +150,14 @@
             <id>jrexe</id>
             <activation><property><name>jrexe</name></property></activation>
             <properties><jr.platforms>windows,macos</jr.platforms></properties>
+            <!-- The jar is what runs where Windows cannot load the native library (a PC without the Visual C++ runtime): it needs JavaFX, whose Windows files bring that runtime along. -->
+            <dependencies>
+                <dependency><groupId>org.openjfx</groupId><artifactId>javafx-base</artifactId><version>${javafx.version}</version><classifier>win</classifier><exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+                <dependency><groupId>org.openjfx</groupId><artifactId>javafx-graphics</artifactId><version>${javafx.version}</version><classifier>win</classifier><exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+                <dependency><groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId><version>${javafx.version}</version><classifier>win</classifier><exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+                <dependency><groupId>io.github.littlejlib</groupId><artifactId>littlejlib-fxtray</artifactId><version>0.1</version><scope>compile</scope></dependency>
+                <dependency><groupId>io.github.ccsuite</groupId><artifactId>ccsuite-taskbarslot</artifactId><version>1.1</version><scope>compile</scope></dependency>
+            </dependencies>
             <build>
                 <plugins>
                     <plugin>
@@ -169,7 +177,7 @@
                             <aot>false</aot>
                             <jar>${project.build.directory}/shade/rammon.jar</jar>
                             <vmArgs>
-                                <vmArg>-Xms8m</vmArg><vmArg>-Xmx64m</vmArg><vmArg>-XX:+UseSerialGC</vmArg><vmArg>-XX:TieredStopAtLevel=1</vmArg>
+                                <vmArg>-Xms8m</vmArg><vmArg>-Xmx128m</vmArg><vmArg>-XX:+UseSerialGC</vmArg><vmArg>-XX:TieredStopAtLevel=1</vmArg>
                                 <vmArg>--enable-native-access=ALL-UNNAMED</vmArg>
                             </vmArgs>
                             <jarUrl>${rammon.releases}/download/v${project.version}/rammon.jar</jarUrl>

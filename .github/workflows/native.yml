@@ -63,5 +63,12 @@ jobs:
           }
           if ($bad) { exit 1 }
           Get-ChildItem target\jr\release | Format-Table Name, Length
+      - name: The jar alone keeps a tray running where the Visual C++ runtime is missing
+        shell: pwsh
+        run: |
+          foreach ($d in 'msvcp140', 'vcruntime140', 'vcruntime140_1') { $f = "$env:WINDIR\System32\$d.dll"; takeown /f $f | Out-Null; icacls $f /grant "$env:USERNAME`:F" | Out-Null; Rename-Item $f "$d.off" }
+          $p = Start-Process "$env:JAVA_HOME\bin\java.exe" '-Xmx128m', '--enable-native-access=ALL-UNNAMED', '-jar', 'target\jr\release\rammon.jar' -PassThru
+          Start-Sleep 30; $alive = -not $p.HasExited; Get-Content "$env:USERPROFILE\littlejlib\rammon\errors.log" -ErrorAction SilentlyContinue | Select-Object -First 12
+          if ($alive) { Stop-Process $p.Id; Write-Host 'the tray runs' } else { Write-Host "the tray ended with $($p.ExitCode)"; exit 1 }
       - uses: actions/upload-artifact@v5
         with: { name: rammon-release, path: target/jr/release/, if-no-files-found: error, retention-days: 3 }

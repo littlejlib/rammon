@@ -15,7 +15,7 @@ final class WinDxgi {
 
     static final MethodHandle CREATE = Native.fn("dxgi", "CreateDXGIFactory1", JAVA_INT, ADDRESS, ADDRESS).orElseThrow();
     static final int RELEASE = 2, ENUM_ADAPTERS1 = 12, GET_DESC1 = 10;
-    static final int DESC_BYTES = 312, VENDOR = 256, DEDICATED = 272, LUID_LOW = 296, LUID_HIGH = 300, FLAGS = 304, SOFTWARE = 2;
+    static final int DESC_BYTES = 312, VENDOR = 256, DEDICATED = 272, LUID_LOW = 296, LUID_HIGH = 300, FLAGS = 304, SOFTWARE = 2, MICROSOFT = 0x1414;
 
     static List<GpuAdapter> adapters() {
         try (var arena = Arena.ofConfined()) {
@@ -41,7 +41,8 @@ final class WinDxgi {
                 var a = adapter.get(ADDRESS, 0);
                 var desc = arena.allocate(DESC_BYTES, 8);
                 call(a, GET_DESC1, FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS), desc);
-                if ((desc.get(JAVA_INT, FLAGS) & SOFTWARE) == 0) list.add(new GpuAdapter(
+                // Microsoft's own adapters draw on the processor: they are no graphics cards, even where they do not say so.
+                if ((desc.get(JAVA_INT, FLAGS) & SOFTWARE) == 0 && desc.get(JAVA_INT, VENDOR) != MICROSOFT) list.add(new GpuAdapter(
                     String.format("0x%08X_0x%08X", desc.get(JAVA_INT, LUID_HIGH), desc.get(JAVA_INT, LUID_LOW)), name(desc),
                     desc.get(JAVA_INT, VENDOR), desc.get(JAVA_LONG, DEDICATED), GpuSensors.UNKNOWN));
                 call(a, RELEASE, FunctionDescriptor.of(JAVA_INT, ADDRESS));
