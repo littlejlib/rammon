@@ -9,7 +9,10 @@ import javafx.stage.Stage;
 import littlejlib.fxtray.FxTray;
 import littlejlib.fxtray.Theme;
 import littlejlib.rammon.*;
+import littlejlib.rammon.card.TaskbarCard;
 import littlejlib.rammon.journal.Alert;
+import littlejlib.rammon.journal.Journal;
+import littlejlib.rammon.pc.win.WinPcProbe;
 import littlejlib.rammon.picture.win.WinRamPicture;
 import littlejlib.rammon.win.*;
 
@@ -32,8 +35,9 @@ public final class RammonFx extends Application {
     final Updates updates = new Updates();
     final Pressure pressure = new Pressure();
     final Map<String, Image> icons = new HashMap<>();
+    final TaskbarCard card = new TaskbarCard(Journal.defaultDir(), probe, this::menu, this::window, this::cardChanged);
     FxTray tray;
-    MainWindow window;
+    PcWindow window;
     volatile Display shown;
     volatile String unseen;
     volatile int ticksToTrim = TRIM_AFTER_TICKS;
@@ -62,6 +66,7 @@ public final class RammonFx extends Application {
             Platform.exit();
             return;
         }
+        card.start();
         updates.checkQuietly();
         journaling.start(this::alert, () -> ticksToTrim = TRIM_AFTER_TICKS);
         autoTrim.start(() -> ticksToTrim = TRIM_AFTER_TICKS);
@@ -77,13 +82,15 @@ public final class RammonFx extends Application {
         var d = shown;
         var light = taskbar == Theme.LIGHT;
         var alert = unseen != null;
-        return icons.computeIfAbsent(d.number() + d.full() + alert + light + size, key -> {
+        return icons.computeIfAbsent((card.shown() ? "rammon" : d.number() + d.full() + light) + alert + size, key -> {
             var image = new WritableImage(size, size);
             image.getPixelWriter().setPixels(0, 0, size, size, PixelFormat.getIntArgbInstance(),
-                TrayIconPixels.of(d, size, light, alert), 0, size);
+                card.shown() ? TrayIconPixels.rammon(size, alert) : TrayIconPixels.of(d, size, light, alert), 0, size);
             return image;
         });
     }
+
+    void cardChanged() { if (tray != null) tray.refresh(); }
 
     void tick() {
         try {
@@ -97,7 +104,7 @@ public final class RammonFx extends Application {
             if (pressure.report(stats, Instant.now())) Platform.runLater(this::critical);
             var command = Commands.take();
             if (!command.isEmpty()) Platform.runLater(() -> command(command));
-            if (ticksToTrim > 0 && --ticksToTrim == 0 && (window == null || window.ticking == null)) {
+            if (ticksToTrim > 0 && --ticksToTrim == 0 && (window == null || !window.showing())) {
                 System.gc();
                 WinProcessActions.trimSelf();
             }
@@ -105,41 +112,54 @@ public final class RammonFx extends Application {
     }
 
     void command(String word) {
+        if (word.startsWith("focus ")) {
+            window(word.substring(6));
+            return;
+        }
         switch (word) {
             case "quit" -> quit();
             case "show" -> open();
-            case "disk" -> disk();
+            case "all", "cpu", "gpu", "ram", "disk" -> window(word);
             case "test-alert" -> {
                 tray.balloon("rammon", "This is a test alert.", false, this::open);
                 mark("test alert");
             }
             case "test-pressure" -> critical();
-            case "self-test" -> SelfTest.run(window());
+            case "self-test" -> {
+                window().show("all");
+                SelfTest.later(8, () -> SelfTest.picture(window.stage, "self-test-pc.png"));
+                SelfTest.run(new MainWindow(new WinHost()), "ping", "-n", "60", "127.0.0.1");
+            }
             default -> {}
         }
     }
 
-    MainWindow window() {
-        if (window == null) {
-            window = new MainWindow();
-            window.onHidden = () -> ticksToTrim = TRIM_AFTER_TICKS;
-        }
+    PcWindow window() {
+        if (window == null) window = make();
         return window;
     }
 
-    void open() { window().show(); }
-
-    DiskWindow disk;
-
-    void disk() {
-        if (disk == null) disk = new DiskWindow();
-        disk.show();
+    PcWindow make() {
+        var w = new PcWindow(new WinHost(), WinPcProbe::new);
+        w.onHidden = () -> ticksToTrim = TRIM_AFTER_TICKS;
+        w.onOwnWindow = meter -> {
+            var own = make();
+            own.stage.setTitle("rammon: " + meter.replace('.', ' '));
+            own.show(meter);
+        };
+        return w;
     }
+
+    /// The window the way it was left.
+    void open() { window().show(null); }
+
+    /// "all", or the figure to focus on.
+    void window(String which) { window().show(which); }
 
     /// The window is built now, so that the click on the notification finds it ready.
     void critical() {
         window();
-        var largest = Snapshot.take().apps().entrySet().stream()
+        var largest = new WinHost().read().apps().entrySet().stream()
             .map(e -> new Target(e.getKey(), e.getValue(), true))
             .sorted(Comparator.comparingLong(Target::inRam).reversed()).limit(2)
             .map(t -> t.app() + " " + Snapshot.size(t.inRam())).toList();
@@ -174,13 +194,13 @@ public final class RammonFx extends Application {
         }
         if (!glance.isEmpty()) items.add(new SeparatorMenuItem());
         items.addAll(List.of(
-            item("RAM map and processes", this::open),
-            item("Disk map", this::disk),
+            item("Open rammon", this::open),
             item("Task Manager", () -> WinProcessActions.open("taskmgr.exe")),
             item("Resource Monitor", () -> WinProcessActions.open("resmon.exe")),
             item("Save RAM picture", () -> Thread.ofPlatform().daemon().start(() -> WinRamPicture.save(true))),
             item("Map in browser", () -> Thread.ofPlatform().daemon().start(WinRamPicture::serve)),
             new SeparatorMenuItem(),
+            item(card.on() ? "Taskbar card is on, turn off" : "Taskbar card is off, turn on", card::toggle),
             item(autoTrim.on() ? "Idle trim of Vivaldi is on, turn off" : "Idle trim of Vivaldi is off, turn on", autoTrim::toggle),
             item("Alerts folder", this::openAlerts),
             item(journaling.on() ? "Journal is on, turn off" : "Journal is off, turn on", journaling::toggle),
@@ -194,6 +214,7 @@ public final class RammonFx extends Application {
     }
 
     void quit() {
+        card.stop();
         tray.remove();
         Platform.exit();
     }

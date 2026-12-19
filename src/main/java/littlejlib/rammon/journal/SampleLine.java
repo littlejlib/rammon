@@ -24,7 +24,7 @@ final class SampleLine {
     static String sensors(Sensors s) {
         return "{\"cpu\":" + s.cpu() + ",\"gpu\":" + s.gpu() + ",\"gpuTemp\":" + s.gpuTempC() + ",\"mhz\":" + s.mhz() + ",\"maxMhz\":" + s.maxMhz()
             + ",\"busy\":" + s.busy().stream().map(a -> "{\"name\":" + Json.quote(a.name()) + ",\"cpu\":" + a.cpu() + ",\"gpu\":" + a.gpu() + "}").collect(Collectors.joining(",", "[", "]"))
-            + ",\"volumes\":" + s.volumes().stream().map(v -> "{\"root\":" + Json.quote(v.root()) + ",\"free\":" + v.free() + ",\"total\":" + v.total() + "}").collect(Collectors.joining(",", "[", "]")) + "}";
+            + thermal(s.thermal()) + ",\"volumes\":" + s.volumes().stream().map(v -> "{\"root\":" + Json.quote(v.root()) + ",\"free\":" + v.free() + ",\"total\":" + v.total() + "}").collect(Collectors.joining(",", "[", "]")) + "}";
     }
 
     static Sensors sensors(Map<?, ?> m) {
@@ -32,7 +32,19 @@ final class SampleLine {
         var s = (Map<?, ?>) m.get("sensors");
         return new Sensors((int) number(s, "cpu"), (int) number(s, "gpu"), (int) number(s, "gpuTemp"), (int) number(s, "mhz"), (int) number(s, "maxMhz"),
             ((List<?>) s.get("busy")).stream().map(o -> (Map<?, ?>) o).map(a -> new AppLoad((String) a.get("name"), (int) number(a, "cpu"), (int) number(a, "gpu"))).toList(),
-            ((List<?>) s.get("volumes")).stream().map(o -> (Map<?, ?>) o).map(v -> new Volume((String) v.get("root"), number(v, "free"), number(v, "total"))).toList());
+            ((List<?>) s.get("volumes")).stream().map(o -> (Map<?, ?>) o).map(v -> new Volume((String) v.get("root"), number(v, "free"), number(v, "total"))).toList(),
+            thermal(s));
+    }
+
+    static String thermal(Thermal t) {
+        return ",\"cpuTemp\":" + t.cpuC() + ",\"zoneTemp\":" + t.zoneC() + ",\"passiveLimit\":" + t.passiveLimit() + ",\"diskTemp\":" + t.diskC()
+            + ",\"cpuMilliWatts\":" + t.cpuMilliWatts() + ",\"fastestMhz\":" + t.fastestMhz() + ",\"limited\":" + (t.limited() ? 1 : 0) + ",\"gpuHeatSlowed\":" + (t.gpuSlowedByHeat() ? 1 : 0);
+    }
+
+    static Thermal thermal(Map<?, ?> s) {
+        if (!s.containsKey("cpuTemp")) return Thermal.NONE;
+        return new Thermal((int) number(s, "cpuTemp"), (int) number(s, "zoneTemp"), (int) number(s, "passiveLimit"), (int) number(s, "diskTemp"),
+            (int) number(s, "cpuMilliWatts"), (int) number(s, "fastestMhz"), number(s, "limited") == 1, number(s, "gpuHeatSlowed") == 1);
     }
 
     static Sample read(String line) {

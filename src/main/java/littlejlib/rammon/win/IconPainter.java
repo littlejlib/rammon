@@ -11,7 +11,7 @@ import static littlejlib.rammon.win.Win32.*;
 /// digits in the taskbar's text colour on a transparent icon, or white on red at 100%.
 final class IconPainter {
 
-    static final int DARK_TEXT = 0x000000, LIGHT_TEXT = 0xFFFFFF, FULL_BACK = 0xD13438, ALERT_DOT = 0xFF8C00;
+    static final int DARK_TEXT = 0x000000, LIGHT_TEXT = 0xFFFFFF, FULL_BACK = 0xD13438, ALERT_DOT = 0xFF8C00, SIGN_BACK = 0x2E7D32;
     static final int CENTERED = 0x1 | 0x4 | 0x20 | 0x100, BOLD = 700, ANTIALIASED = 4;
     static final float FONT_HEIGHT = 1.0f, FONT_WIDTH = 0.46f;
 
@@ -22,6 +22,21 @@ final class IconPainter {
         for (var i = 0; i < out.length; i++)
             out[i] = d.full() ? 0xFF000000 | blend(FULL_BACK, LIGHT_TEXT, coverage[i])
                 : coverage[i] << 24 | (style.light() ? DARK_TEXT : LIGHT_TEXT);
+        return out;
+    }
+
+    /// A white R on the green rounded square of the program icon; "RAM" itself cannot be read at 16 to 24 pixels.
+    static int[] sign(int n) {
+        var coverage = coverage("R", n, 0.95f, 0.6f);
+        var out = new int[n * n];
+        var r = n / 5.0;
+        for (var y = 0; y < n; y++)
+            for (var x = 0; x < n; x++) {
+                var dx = Math.max(0, Math.max(r - x - 0.5, x + 0.5 - (n - r)));
+                var dy = Math.max(0, Math.max(r - y - 0.5, y + 0.5 - (n - r)));
+                var edge = (int) Math.round(255 * Math.clamp(r + 0.5 - Math.hypot(dx, dy), 0, 1));
+                out[y * n + x] = edge << 24 | blend(SIGN_BACK, LIGHT_TEXT, coverage[y * n + x]);
+            }
         return out;
     }
 
@@ -45,12 +60,14 @@ final class IconPainter {
         return result;
     }
 
-    static int[] coverage(String text, int n) {
+    static int[] coverage(String text, int n) { return coverage(text, n, FONT_HEIGHT, FONT_WIDTH); }
+
+    static int[] coverage(String text, int n, float tall, float wide) {
         try (var a = Arena.ofConfined()) {
             var dc = (MemorySegment) CreateCompatibleDC.invokeExact(NULL);
             var bitsOut = a.allocate(ADDRESS);
             var bitmap = dib(a, dc, n, bitsOut);
-            var font = (MemorySegment) CreateFontW.invokeExact(-Math.round(n * FONT_HEIGHT), Math.round(n * FONT_WIDTH), 0, 0, BOLD,
+            var font = (MemorySegment) CreateFontW.invokeExact(-Math.round(n * tall), Math.round(n * wide), 0, 0, BOLD,
                 0, 0, 0, 1, 0, 0, ANTIALIASED, 0, wide(a, "Segoe UI"));
             var oldBitmap = (MemorySegment) SelectObject.invokeExact(dc, bitmap);
             var oldFont = (MemorySegment) SelectObject.invokeExact(dc, font);

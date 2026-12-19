@@ -1,5 +1,16 @@
-rammon - RAM use on this Windows PC. Every reading command accepts --json.
+rammon - what uses this Windows PC: processor, RAM, graphics cards, disk. Every reading command accepts --json.
 
+  rammon all [--top N] [--json]    the whole PC on one page, as the window shows it: may heavy work start, then load and memory of the PC, of each
+                                   graphics card and of the system disk with who uses each, the temperatures, and the N biggest apps (default 5)
+                                   of every figure in one table. Start here. Takes a few seconds. Needs no elevation.
+  rammon focus <figure> [--top N] [--json]
+                                   one figure: how full or busy, who uses it, and a table of the apps. <figure> is cpu, ram, amd.load, amd.memory,
+                                   nvidia.load, nvidia.memory, disk.load (who reads and writes) or disk.space (which folders); gpu is the card that
+                                   can run out of memory, and a name alone (nvidia, disk) means its memory or space.
+  rammon app <name> [--top N] [--json]
+                                   one app: everything it uses, and its processes with their numbers and roles. A part of the name is enough.
+                                   With --json every name says its unit: cpuPercent, ramBytes, nvidiaMemoryBytes, diskLoadBytesPerSecond.
+                                   The temperature of the disk is that of the hottest disk.
   rammon stats [--json]            RAM, committed memory and kernel pool right now
   rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed
   rammon cpu [--seconds N] [--limit N] [--json]
@@ -10,6 +21,15 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    GPU use over N seconds (default 3) per app from the Windows GPU Engine counters (any vendor),
                                    the busiest engine and adapter of each app, and per adapter the temperature, power and clock
                                    where the vendor library is present (NVIDIA). Needs no elevation.
+  rammon now [--json]              may heavy work start? One answer (go, careful, no) for the processor and for the graphics card, with the reasons,
+                                   then RAM, processor, each graphics card with its free memory, and temperatures. Ask this before a heavy build,
+                                   a local AI model or several jobs at once. Takes about 2 seconds. Needs no elevation.
+  rammon run [--gpu-max C] [--cpu-max C] -- <command> [its arguments]
+                                   run a heavy command and pause it while the graphics card (default 80 C) or the processor (default 90 C) is too
+                                   hot; it goes on 5 C below. Nothing is lost in a pause: a model stays in the card's memory. Exits with the command's
+                                   own code. If rammon is ended, the command ends too. It cannot guard work inside WSL or Docker.
+  rammon sensors [--json]          every temperature readable without elevation: processor die (AMD Ryzen with built-in graphics), thermal zone,
+                                   graphics cards, disks; processor power; and whether heat or a limit holds the processor or card back.
   rammon guests [--every SEC [--minutes N]] [--json]
                                    the guests: each WSL2 distro, the WSM Mac and the Android subsystem. State, its settings (.wslconfig caps,
                                    WSM vCPUs and RAM), and for a RUNNING guest its RAM (used, cache, free), memory pressure, load and three busiest
@@ -29,7 +49,10 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
                                    a volume under GB free). A watch ends by itself after H hours (default 24).
   rammon disk scan <path>          scan now and save it (memory mapped file; the newest two scans per root are kept)
   rammon disk store                the saved scans and the space they use
-  rammon disk window               open the disk map window of the running tray (also in the tray menu): tree map of C:, click or Enter to open a folder, Back, open in Explorer, copy path
+  rammon window [<figure>]         open the window of the running tray: all maps at once, or the focus on one figure (as in rammon focus). Enter or F11
+                                   goes from all to one and back; F1 CPU, F3 RAM, F7 graphics, F12 disk; one list for everything beside the maps.
+                                   It reads only while it is open. Also from the tray menu and by clicking a figure on the taskbar card.
+  rammon disk window               the same as rammon window disk: the folders of C: as a map; Enter opens a folder, F4 Explorer, F5 scans again
   rammon jvm [--json]              (experimental) the Java programs of yours that publish counters: GC, heap used, committed and max, metaspace, threads, RAM
   rammon jvm gc <pid> [--json]     ask that one Java program to run a full GC (with its own jcmd), then show heap and RAM before and after, the pause,
                                    and whether Windows got memory back. Never by itself; the program is not changed. Only your own JVMs.
@@ -59,13 +82,15 @@ rammon - RAM use on this Windows PC. Every reading command accepts --json.
   rammon web [--no-open]           live, zoomable RAM map in the browser, this computer only; prints its address
                                    and runs until the page has been closed for 5 minutes
   rammon claude install|uninstall|status [--config-dir <dir>]...
-                                   a UserPromptSubmit hook in Claude Code's settings.json that warns every session when RAM is at
-                                   the soft level (default 72%, hard 78%, in ~/littlejlib/rammon/guard.txt as soft=/hard=).
+                                   a UserPromptSubmit hook in Claude Code's settings.json that tells every session, in one line, whether this PC has
+                                   room for heavy work and why not: processor, RAM, graphics memory, heat, disk, and who uses most. The tray writes
+                                   that line once a minute; without the tray the hook is silent. A second line when RAM is at the soft level
+                                   (default 72%, hard 78%, in ~/littlejlib/rammon/guard.txt as soft=/hard=).
                                    Touches only its own entry. Without --config-dir: ~/.claude, CLAUDE_CONFIG_DIR and earlier ones.
                                    The tray checks RAM every minute and trims Claude Code at the soft level, the next biggest apps
                                    at the hard level; marker file guard.off switches that off. `rammon update` repairs the hook.
   rammon audio                     is any program playing or recording sound
-  rammon show                      open the map and process window of the running tray
+  rammon show                      open the window of the running tray the way it was left
   rammon test-alert                show a sample notification from the running tray
                                    The tray also trims Vivaldi by itself after 3 minutes out of front
                                    (never during sound; switch it off in the tray menu).

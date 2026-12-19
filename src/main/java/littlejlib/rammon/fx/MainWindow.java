@@ -16,21 +16,22 @@ import java.util.concurrent.*;
 import static littlejlib.rammon.fx.Snapshot.size;
 
 /// One view: the map on the left, the process list on the right. Reads only while it is on screen.
-final class MainWindow {
+public final class MainWindow {
 
     static final String CSS = "/littlejlib/rammon/fx/rammon.css";
     static final int REFRESH_SECONDS = 3;
 
+    final Host host;
     final Stage stage = new Stage();
     final Label free = new Label(), figures = new Label(), swapText = new Label();
     final ProgressBar swapBar = new ProgressBar(0);
     final MapPane map = new MapPane();
-    final ProcessList list = new ProcessList();
+    final ProcessList list;
     final VBox swap = new VBox(2, swapText, swapBar);
     final HBox crumbs = new HBox(6);
-    final Button backButton = new Button("â† Back");
+    final Button backButton = new Button("\u2190 Back");
     List<String> crumbed;
-    final Actions actions = new Actions(stage, this::refresh);
+    final Actions actions;
     final ScheduledExecutorService reader = Executors.newSingleThreadScheduledExecutor(r -> {
         var t = new Thread(r, "rammon-read");
         t.setDaemon(true);
@@ -38,9 +39,12 @@ final class MainWindow {
     });
     volatile ScheduledFuture<?> ticking;
     ContextMenu menu;
-    Runnable onHidden = () -> {};
+    public Runnable onHidden = () -> {};
 
-    MainWindow() {
+    public MainWindow(Host host) {
+        this.host = host;
+        list = new ProcessList(host.ownName());
+        actions = new Actions(host, stage, this::refresh);
         free.getStyleClass().add("free");
         var header = new HBox(14, free, figures);
         header.setAlignment(Pos.CENTER_RIGHT);
@@ -53,8 +57,7 @@ final class MainWindow {
         VBox.setVgrow(map, Priority.ALWAYS);
         var split = new SplitPane(left, list);
         split.setDividerPositions(0.6);
-        var keys = new Label("Tab map/list · Arrows choose · Enter opens · Backspace back · type to filter (/ from the map) · Menu key actions · Del end · "
-            + "F8 end app · F6 trim · F4 location · F9 properties · F10 copy · S page file (on map) · F5 refresh · Esc hides");
+        var keys = new Label(host.keys());
         keys.getStyleClass().add("keys");
         keys.setWrapText(true);
         var root = new VBox(8, header, split, keys);
@@ -108,7 +111,7 @@ final class MainWindow {
         }
     }
 
-    void show() {
+    public void show() {
         if (ticking == null) ticking = reader.scheduleWithFixedDelay(this::read, 0, REFRESH_SECONDS, TimeUnit.SECONDS);
         stage.setIconified(false);
         stage.show();
@@ -121,7 +124,7 @@ final class MainWindow {
 
     void read() {
         try {
-            var s = Snapshot.take();
+            var s = host.read();
             Platform.runLater(() -> show(s));
         } catch (Throwable t) { t.printStackTrace(); }
     }
@@ -130,9 +133,9 @@ final class MainWindow {
         var m = s.stats();
         var empty = s.tree().children().stream().filter(n -> n.kind() == Kind.FREE).mapToLong(Node::bytes).sum();
         free.setText("Free " + size(empty) + " (available " + size(m.available()) + ")");
-        figures.setText("In use " + size(m.used()) + " of " + size(m.total()) + "  ·  Page file " + size(s.swap().used()) + " of "
-            + size(s.swap().total()) + "  ·  Committed " + size(m.committed()) + " of " + size(m.commitLimit()));
-        swapText.setText("Page file (on disk, not RAM): used " + size(s.swap().used()) + ", free " + size(s.swap().total() - s.swap().used()));
+        figures.setText("In use " + size(m.used()) + " of " + size(m.total()) + "  ·  " + host.swapName() + " " + size(s.swap().used()) + " of "
+            + size(s.swap().total()) + "  ·  " + s.note());
+        swapText.setText(host.swapName() + " (on disk, not RAM): used " + size(s.swap().used()) + ", free " + size(s.swap().total() - s.swap().used()));
         swapBar.setProgress(s.swap().total() == 0 ? 0 : s.swap().used() / (double) s.swap().total());
         map.show(s.tree());
         if (menu == null || !menu.isShowing()) list.show(s);
@@ -189,10 +192,10 @@ final class MainWindow {
         switch (code) {
             case DELETE -> actions.end(t);
             case F8 -> actions.end(whole(t));
-            case F6 -> actions.trim(t);
+            case F6 -> actions.reclaim(t);
             case F4 -> actions.location(t);
             case F9 -> actions.properties(t);
-            case F10 -> Actions.copy(t);
+            case F10 -> actions.copy(t);
             default -> { return false; }
         }
         return true;

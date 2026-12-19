@@ -5,7 +5,9 @@ import littlejlib.rammon.cli.*;
 import littlejlib.rammon.fx.Commands;
 import littlejlib.rammon.fx.RammonFx;
 import littlejlib.rammon.journal.Journal;
+import littlejlib.rammon.journal.TooHot;
 import littlejlib.rammon.journal.win.*;
+import littlejlib.rammon.run.RunCmd;
 import littlejlib.rammon.win.*;
 import littlejlib.rammon.web.MapServer;
 import littlejlib.rammon.picture.win.WinRamPicture;
@@ -35,12 +37,18 @@ public final class Rammon {
         if (!System.getProperty("os.name").startsWith("Windows")) return fail("rammon runs on Windows only, for now");
         var rest = new ArrayList<>(Arrays.asList(args));
         try {
+            if (!rest.isEmpty() && rest.getFirst().equals("run")) return RunCmd.run(rest.subList(1, rest.size()), TooHot.GPU, TooHot.CPU, WinTemps::read, WinJob::new);
             if (rest.contains("--help") || rest.contains("-h")) return help();
             var json = rest.remove("--json");
             var verb = rest.isEmpty() ? "" : rest.removeFirst();
             switch (verb) {
                 case "" -> tray();
                 case "test-alert", "test-pressure", "self-test", "show" -> Commands.send(verb);
+                case "window" -> Commands.send(rest.isEmpty() ? "all" : "focus " + String.join(" ", rest));
+                case "all", "focus", "app" -> {
+                    var top = number(rest, "--top", number(rest, "--limit", -1));
+                    try (var probe = new littlejlib.rammon.pc.win.WinPcProbe()) { return littlejlib.rammon.cli.PcCmd.run(verb, rest, top, json, () -> probe.read(1000)); }
+                }
                 case "audio" -> System.out.println(new WinAudioProbe().active() ? "sound is playing or recording" : "no sound active");
                 case "help" -> { return help(); }
                 case "stats" -> System.out.println(stats(json));
@@ -62,6 +70,8 @@ public final class Rammon {
                     var limit = number(rest, "--limit", 10);
                     System.out.println(Gpu.run(new WinGpuProbe().read(seconds * 1000L), limit, json));
                 }
+                case "now" -> System.out.println(littlejlib.rammon.cli.Now.run(new WinMemoryProbe().read(), new WinSensorProbe().read(1000), json));
+                case "sensors" -> System.out.println(littlejlib.rammon.cli.SensorsCmd.run(new WinSensorProbe().read(1000), littlejlib.rammon.journal.win.WinDiskTemp.read(), json));
                 case "disk" -> { return disk(rest, json); }
                 case "guests", "guest" -> { return guests(verb, rest, json); }
                 case "jvm" -> {
@@ -210,7 +220,7 @@ public final class Rammon {
         switch (sub) {
             case "now" -> System.out.println(DiskNow.run(new WinDiskProbe().read(Math.max(1, number(rest, "--seconds", 3)) * 1000L, journal().usedAtBoot(Instant.now())), top, json));
             case "store" -> System.out.println(Disk.store(scans));
-            case "window" -> littlejlib.rammon.fx.Commands.send("disk");
+            case "window" -> littlejlib.rammon.fx.Commands.send("focus disk.space");
             case "scan" -> {
                 var file = scans.scan(path, n -> System.err.print("\r" + n + " files..."));
                 System.err.println("\r" + Disk.size(java.nio.file.Files.size(file)) + " saved: " + file);

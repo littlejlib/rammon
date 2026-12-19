@@ -427,6 +427,12 @@
       "glob": "littlejlib/rammon/fx/rammon.bss"
     },
     {
+      "glob": "littlejlib/rammon/fx/pc.css"
+    },
+    {
+      "glob": "littlejlib/rammon/fx/pc.bss"
+    },
+    {
       "module": "java.logging",
       "glob": "sun/util/logging/resources/logging*.properties"
     }

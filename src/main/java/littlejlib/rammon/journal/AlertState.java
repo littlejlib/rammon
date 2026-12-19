@@ -10,10 +10,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Remembers when each condition was last seen, so it is announced again only after three quiet days. */
+/** Remembers when each condition was last seen, so it is announced again only after three quiet days, a temperature after one quiet hour. */
 final class AlertState {
 
-    static final Duration QUIET = Duration.ofDays(3);
+    static final Duration QUIET = Duration.ofDays(3), HOT_QUIET = Duration.ofHours(1);
 
     final Path file;
 
@@ -21,7 +21,7 @@ final class AlertState {
 
     List<Alert> fresh(List<Alert> active, Instant now) {
         var seen = load();
-        seen.values().removeIf(t -> Duration.between(t, now).compareTo(QUIET) > 0);
+        seen.entrySet().removeIf(e -> Duration.between(e.getValue(), now).compareTo(TooHot.KEYS.contains(e.getKey()) ? HOT_QUIET : QUIET) > 0);
         var out = active.stream().filter(a -> !seen.containsKey(a.key())).toList();
         active.forEach(a -> seen.put(a.key(), now));
         save(seen);

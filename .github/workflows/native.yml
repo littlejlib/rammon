@@ -1,57 +1,67 @@
-# Builds the native library and the jr launcher; a v* tag publishes the release installed copies update from.
+# CI AUDIT (javabuildhelper guide ci): purpose = from a clean source, the Windows GraalVM library and the jr launcher with its release
+# files, smoke-tested. Nothing is published here: the files come back as an artifact, are run on a real PC, and exactly those are released.
+# Trigger = by hand only. Expected: about 6 minutes (estimated; 4-5 minutes with GraalVM 25.0, 2026-12-11).
 name: Native
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: graalvm/setup-graalvm@v1
-        with: { distribution: graalvm, java-version: '25', cache: maven, github-token: '${{ secrets.GITHUB_TOKEN }}' }
-      - name: Test and build the native library
+      - uses: actions/checkout@v5
+      - name: The taskbar card library (open source, not on Maven Central yet), at the commit this was tested with
+        uses: actions/checkout@v5
+        with:
+          repository: ccsuite/ccsuite
+          ref: c98b3d542f8c3b13148c4aab26bea2cb3657daf6
+          path: ccsuite
+          sparse-checkout: taskbarslot
+      - name: Cache Oracle GraalVM 25.4 and the Maven repository
+        uses: actions/cache@v4
+        with:
+          path: |
+            graal
+            ~/.m2/repository
+          key: graalvm-25.4.4.1.1-windows-${{ hashFiles('pom.xml') }}
+          restore-keys: graalvm-25.4.4.1.1-windows-
+      - name: Oracle GraalVM 25.4 (setup-graalvm would install the 25.0 line)
         shell: pwsh
         run: |
-          mvn -B -Pnative package
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          New-Item -ItemType Directory -Force build\native | Out-Null
-          Copy-Item target\rammon.dll build\native\
-      - name: Build rammon.exe and the release files
-        run: mvn -B -Djrexe "-Djr.source=url" package
+          if (-not (Test-Path graal)) {
+            curl.exe -fsSL --retry 10 --retry-all-errors -o graal.zip https://gds.oracle.com/download/graal/25i4/latest/graalvm-jdk-25i4-25_windows-x64_bin.zip
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            New-Item -ItemType Directory -Force graal | Out-Null
+            tar -xf graal.zip -C graal
+            Remove-Item graal.zip
+          }
+          $h = (Get-ChildItem graal -Directory | Select-Object -First 1).FullName
+          "GRAALVM_HOME=$h" >> $env:GITHUB_ENV
+          "JAVA_HOME=$h" >> $env:GITHUB_ENV
+          "$h\bin" >> $env:GITHUB_PATH
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Test and build the native library
+        shell: cmd
+        run: |
+          call native-image --version | findstr /R /C:"Oracle GraalVM 25\.[4-9]" || (echo GraalVM 25.4 is needed & exit /b 1)
+          call mvn -B -ntp -q -f ccsuite\taskbarslot\pom.xml -Dmaven.test.skip=true install || exit /b 1
+          call mvn -B -ntp -Pnative package || exit /b 1
+          mkdir build\native
+          copy target\rammon.dll build\native\
+      - name: Build rammon.exe and the release files, for Windows
+        shell: cmd
+        run: call mvn -B -ntp -Djrexe -Djr.platforms=windows -Djr.source=url -DskipTests package
       - name: Smoke test the exe on the native library
         shell: pwsh
         run: |
-          $p = Start-Process target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll stats" -Wait -PassThru -RedirectStandardOutput stats.txt -RedirectStandardError err.txt
-          Get-Content stats.txt, err.txt
-          if ($p.ExitCode -ne 0 -or -not (Select-String -Quiet '^RAM \d+%' stats.txt)) { exit 1 }
           $bad = 0
-          foreach ($c in 'top 3', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report') {
+          foreach ($c in 'stats', 'top 3', 'all', 'all --json', 'focus ram', 'focus space', 'app svchost', 'now', 'sensors', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report', 'claude hook', 'help') {
             $out = (& target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll" @($c -split ' ') 2>&1 | Out-String)
-            if ($out -match 'Unhandled exception|MissingForeignRegistration|ClassNotFound') { Write-Host "SMOKE FAILED: rammon $c"; Write-Host $out; $bad = 1 } else { Write-Host "smoke ok: rammon $c" }
+            if ($LASTEXITCODE -ne 0 -or $out -match 'Unhandled exception|Missing\w*Registration|ClassNotFound|UnsatisfiedLink') { Write-Host "SMOKE FAILED ($LASTEXITCODE): rammon $c"; Write-Host $out; $bad = 1 } else { Write-Host "smoke ok: rammon $c" }
           }
           if ($bad) { exit 1 }
           Get-ChildItem target\jr\release | Format-Table Name, Length
-      - uses: actions/upload-artifact@v4
-        with: { name: rammon-release, path: target/jr/release/ }
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          $version = ([xml](Get-Content pom.xml)).project.version
-          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME does not match pom version $version" }
-          $assets = (Get-ChildItem target\jr\release -File).FullName
-          gh release create $env:GITHUB_REF_NAME @assets --title "rammon $version" --latest --generate-notes
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($line in Get-Content target\jr\release\SHA256SUMS | Where-Object { $_ -match '^[0-9a-f]{64}  ' }) {
-            $hash, $name = $line -split '  ', 2
-            curl.exe -fsSL --retry 5 --retry-all-errors -o check.bin "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$name"
-            if ($LASTEXITCODE -ne 0 -or (Get-FileHash check.bin).Hash -ne $hash) { throw "bad asset $name" }
-          }
+      - uses: actions/upload-artifact@v5
+        with: { name: rammon-release, path: target/jr/release/, if-no-files-found: error, retention-days: 3 }

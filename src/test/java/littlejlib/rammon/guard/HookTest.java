@@ -24,6 +24,22 @@ class HookTest {
         assertEquals("", Hook.line(f, 1000 + Hook.MAX_AGE_MS + 1));
     }
 
+    @Test void heatIsALineOfItsOwn() throws Exception {
+        Files.writeString(dir.resolve("heat-advice.txt"), "1000\nThe graphics card is at 84 C. Wait.");
+        assertEquals("The graphics card is at 84 C. Wait.", Hook.line(dir.resolve("s.json"), 2000));
+        status(1000, 76).write(dir.resolve("s.json"));
+        assertEquals(2, Hook.line(dir.resolve("s.json"), 2000).lines().count());
+    }
+
+    @Test void theWholePcFirstAndTheHeatOnlyWithoutIt() throws Exception {
+        Files.writeString(dir.resolve("heat-advice.txt"), "1000\nThe graphics card is at 84 C. Wait.");
+        Files.writeString(dir.resolve("pc-brief.txt"), "1000\nThis PC: room for heavy work. CPU 12%.");
+        assertEquals("This PC: room for heavy work. CPU 12%.", Hook.line(dir.resolve("s.json"), 2000));
+        status(1000, 76).write(dir.resolve("s.json"));
+        assertEquals("This PC: room for heavy work. CPU 12%.\nRAM at 76%: trim in progress; avoid extra sessions; close sessions you do not need.", Hook.line(dir.resolve("s.json"), 2000));
+        assertEquals("", Hook.line(dir.resolve("s.json"), 1001 + Hook.MAX_AGE_MS));
+    }
+
     @Test void settingsFile() throws Exception {
         var f = dir.resolve("g.txt");
         assertEquals(GuardSettings.DEFAULT, GuardSettings.load(f));

@@ -24,13 +24,13 @@ final class ProcessList extends VBox {
     Snapshot shown;
     boolean filling;
 
-    ProcessList() {
+    ProcessList(String ownName) {
         getStyleClass().add("list");
         table.setShowRoot(false);
         table.setColumnResizePolicy(TreeTableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         column("App / process", 220, Row::label);
         column("In RAM", 80, r -> size(r.inRam()));
-        column("Committed", 80, r -> size(r.committed()));
+        column(ownName, 80, r -> size(r.committed()));
         column("PID", 60, r -> r.pid() == 0 ? "" : Long.toString(r.pid()));
         VBox.setVgrow(table, Priority.ALWAYS);
         filter.setPromptText("Filter by name or PID: just start typing, Esc clears");

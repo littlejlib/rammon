@@ -36,9 +36,13 @@ public final class Journal {
 
     /** About once a minute: reads the sensors and returns the newly raised level alerts (CPU, GPU, disk). */
     public List<Alert> heat(Instant now) {
-        var s = sensed();
+        var v = seen();
+        var s = v.sensors();
         live = s;
-        return new AlertState(dir).fresh(heat.observe(s, now, watches.active(now)), now);
+        Brief.write(dir, memory.read(), v, processes.snapshot(), now.toEpochMilli());
+        var active = heat.observe(s, now, watches.active(now));
+        HeatAdvice.write(dir, active, now.toEpochMilli());
+        return new AlertState(dir).fresh(active, now);
     }
 
     /** The lines the tray menu shows from the latest sample: uptime and the two figures that grow with it. Empty before the first sample. */
@@ -89,9 +93,11 @@ public final class Journal {
             .map(s -> s.sensors().volumes().stream().collect(java.util.stream.Collectors.toMap(Volume::root, v -> v.total() - v.free(), (a, b) -> a))).orElse(Map.of());
     }
 
+    Sensors sensed() { return seen().sensors(); }
+
     /** A failing sensor must never stop the memory journal. */
-    Sensors sensed() {
-        try { return sensors.read(); } catch (RuntimeException | LinkageError e) { return Sensors.NONE; }
+    Vitals seen() {
+        try { return sensors.vitals(); } catch (RuntimeException | LinkageError e) { return new Vitals(Sensors.NONE, new GpuUse(List.of(), Map.of(), List.of())); }
     }
 
     /** The report over what is already recorded; it takes no new sample. */

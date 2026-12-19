@@ -9,4 +9,10 @@ public final class TrayIconPixels {
         var pixels = IconPainter.pixels(d, new Style(size, lightTaskbar));
         return alert ? IconPainter.dot(pixels, size) : pixels;
     }
+
+    /// rammon's own icon, for while the taskbar card shows the numbers.
+    public static int[] rammon(int size, boolean alert) {
+        var pixels = IconPainter.sign(size);
+        return alert ? IconPainter.dot(pixels, size) : pixels;
+    }
 }

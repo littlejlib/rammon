@@ -11,6 +11,7 @@ public final class Samples {
 
     public static void write(Path dir) throws IOException {
         Files.createDirectories(dir);
+        for (var size : new int[]{16, 20, 24, 32}) ppm(dir.resolve(size + "-rammon.ppm"), IconPainter.sign(size), size, 0x202020);
         for (var size : new int[]{16, 20, 24, 32})
             for (var light : new boolean[]{false, true})
                 for (var number : List.of("7", "48", "88", "full")) {

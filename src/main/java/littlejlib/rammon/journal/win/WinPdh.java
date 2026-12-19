@@ -19,7 +19,12 @@ final class WinPdh {
         CLOSE = Native.fn("pdh", "PdhCloseQuery", JAVA_INT, JAVA_LONG).orElseThrow();
 
     /** Each counter's value per instance, averaged over `millis` (rate counters need the interval). */
-    static List<Map<String, Double>> read(long millis, String... paths) {
+    static List<Map<String, Double>> read(long millis, String... paths) { return read(millis, true, paths); }
+
+    /** The same, with an empty map for a counter this machine does not have. */
+    static List<Map<String, Double>> available(long millis, String... paths) { return read(millis, false, paths); }
+
+    static List<Map<String, Double>> read(long millis, boolean all, String... paths) {
         try (var arena = Arena.ofConfined()) {
             var handle = arena.allocate(JAVA_LONG);
             check((int) OPEN.invokeExact(MemorySegment.NULL, 0L, handle), "open");
@@ -28,14 +33,16 @@ final class WinPdh {
                 var counters = new long[paths.length];
                 for (var i = 0; i < paths.length; i++) {
                     var counter = arena.allocate(JAVA_LONG);
-                    check((int) ADD.invokeExact(query, arena.allocateFrom(paths[i], UTF_16LE), 0L, counter), "add " + paths[i]);
-                    counters[i] = counter.get(JAVA_LONG, 0);
+                    var status = (int) ADD.invokeExact(query, arena.allocateFrom(paths[i], UTF_16LE), 0L, counter);
+                    if (all) check(status, "add " + paths[i]);
+                    counters[i] = status == 0 ? counter.get(JAVA_LONG, 0) : 0;
                 }
+                if (Arrays.stream(counters).allMatch(c -> c == 0)) return Arrays.stream(paths).map(p -> Map.<String, Double>of()).toList();
                 check((int) COLLECT.invokeExact(query), "collect");
                 Thread.sleep(millis);
                 check((int) COLLECT.invokeExact(query), "collect");
                 var out = new ArrayList<Map<String, Double>>();
-                for (var c : counters) out.add(items(arena, c));
+                for (var c : counters) out.add(c == 0 ? Map.of() : items(arena, c));
                 return out;
             } finally { var ignored = (int) CLOSE.invokeExact(query); }
         } catch (Throwable t) { throw Native.fail(t); }

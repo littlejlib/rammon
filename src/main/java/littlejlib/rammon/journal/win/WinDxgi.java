@@ -1,6 +1,7 @@
 package littlejlib.rammon.journal.win;
 
 import littlejlib.rammon.journal.GpuAdapter;
+import littlejlib.rammon.journal.GpuSensors;
 
 import java.lang.foreign.*;
 import java.lang.invoke.MethodHandle;
@@ -42,7 +43,7 @@ final class WinDxgi {
                 call(a, GET_DESC1, FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS), desc);
                 if ((desc.get(JAVA_INT, FLAGS) & SOFTWARE) == 0) list.add(new GpuAdapter(
                     String.format("0x%08X_0x%08X", desc.get(JAVA_INT, LUID_HIGH), desc.get(JAVA_INT, LUID_LOW)), name(desc),
-                    desc.get(JAVA_INT, VENDOR), desc.get(JAVA_LONG, DEDICATED), -1, -1, -1, -1));
+                    desc.get(JAVA_INT, VENDOR), desc.get(JAVA_LONG, DEDICATED), GpuSensors.UNKNOWN));
                 call(a, RELEASE, FunctionDescriptor.of(JAVA_INT, ADDRESS));
             }
             call(factory, RELEASE, FunctionDescriptor.of(JAVA_INT, ADDRESS));

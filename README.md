@@ -45,11 +45,22 @@ rammon hands unused pages back to Windows shortly after start and after the menu
 
 The program itself starts fast: `rammon stats` (launcher, native library, one reading, exit) takes 54 ms from launch to exit. Most of the tray figure is spent after that, creating and registering the icon.
 
-## RAM map window
+## The window: the whole PC, or one part of it
 
-Click the tray icon (or choose "RAM map and processes", or run `rammon` again). One window: the map of installed RAM on the left, apps sorted by the RAM they use on the right, free RAM and page file use on top.
+Click the tray icon (or choose "Open rammon", or run `rammon` again). One window with two modes and one list of apps for everything.
 
-- Type to search. `Tab` moves between map and list.
+**All** shows every map at once: the PC (processor and RAM), each graphics card (load and memory) and the system disk (who reads and writes, what fills it), with their temperatures. Each map fills from the left like a bar, so it says how full and who. The app you choose is lit in all of them.
+
+![All maps at once, invented data](docs/window-all.png)
+
+**Focus** makes one map large: a bar that says how full, a map that says who, down to the processes of an app or the folders of the disk.
+
+![The focus on RAM, invented data](docs/window-focus.png)
+
+- `Enter` or `F11` goes from all maps to the chosen one, `Backspace` or `F11` back. `F1` processor, `F3` RAM, `F7` graphics (again for the next one), `F12` disk go straight there. A click on a figure of the taskbar card does the same.
+- The line on top says whether heavy work may start now, why not, and who uses most.
+- Type to search. `Tab` moves between maps and list. A click on a heading sorts by it.
+- The window reads only while it is open: about 1% of a 16-thread processor.
 - Menu key or right-click on an app or process: `Del` end, `F8` end the whole app, `F6` trim, `F4` file location, `F9` properties, `F10` copy details.
 - Ending always asks first (`F2` confirms). Processes that Windows needs cannot be ended.
 - When memory is almost full (under 5% of RAM available, or committed memory above 90% of its limit, for 20 seconds) a notification appears; clicking it opens the window.
@@ -84,8 +95,14 @@ When Vivaldi has been out of front for 3 minutes, rammon moves its idle memory o
 ## Command line
 
 ```
-rammon - RAM use on this Windows PC. Every reading command accepts --json.
+rammon - what uses this Windows PC: processor, RAM, graphics cards, disk. Every reading command accepts --json.
 
+  rammon all [--top N] [--json]    the whole PC on one page: may heavy work start, who uses the processor, RAM, graphics cards and disk
+  rammon focus <figure> [--json]   one of them: cpu, ram, gpu, nvidia.load, amd.memory, disk.load, disk.space ...
+  rammon app <name> [--json]       one app: everything it uses, and its processes
+  rammon now [--json]              may heavy work start now? go, careful or no, with the reasons
+  rammon window [<figure>]         open the window of the running tray, on all maps or on one
+  rammon claude install            tell every Claude Code session in one line whether this PC has room for heavy work
   rammon stats [--json]            RAM, committed memory and kernel pool right now
   rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed
   rammon leak [--seconds N] [--json]
@@ -110,8 +127,10 @@ Apps never to trim: one name per line in ~/littlejlib/rammon/never-trim.txt
 
 ## macOS (Apple silicon, macOS 13 or later)
 
-    curl -fLo /tmp/rammon https://github.com/littlejlib/rammon/releases/latest/download/rammon-macos-arm64 && chmod +x /tmp/rammon && /tmp/rammon install
+    curl -fLo /tmp/rammon https://github.com/littlejlib/rammon/releases/download/v0.8.2/rammon-macos-arm64 && chmod +x /tmp/rammon && /tmp/rammon install
     open ~/Applications/rammon.app
+
+The Mac version is 0.8.2; version 0.9.0 is for Windows only.
 
 `install --startup` also starts it at login; `rammon uninstall` removes it. It needs Java 25 and fetches one by itself if the Mac has none. The `rammon` command is linked into `~/.local/bin`.
 

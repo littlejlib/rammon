@@ -11,8 +11,8 @@ import static littlejlib.rammon.journal.Size.*;
 /// Call observe() about once a minute.
 public final class Heat {
 
-    static final int APP_CPU = 250, APP_GPU = 400, GPU_TEMP = 85;
-    static final Duration APP_FOR = Duration.ofMinutes(5), TEMP_FOR = Duration.ofMinutes(3);
+    static final int APP_CPU = 250, APP_GPU = 400;
+    static final Duration APP_FOR = Duration.ofMinutes(5);
     static final long FLOOR = 10 * GB;
 
     final Map<String, Instant> since = new HashMap<>();
@@ -27,8 +27,7 @@ public final class Heat {
             if (a.cpu() >= APP_CPU) add(holding, alerts, "cpu:" + a.name(), APP_FOR, cpu(a, s));
             if (a.gpu() >= APP_GPU) add(holding, alerts, "gpu:" + a.name(), APP_FOR, gpu(a));
         }
-        if (s.gpuTempC() >= GPU_TEMP) add(holding, alerts, "gputemp", TEMP_FOR, new Alert("gputemp", HEAT, "The graphics card is at " + s.gpuTempC() + " C",
-            "It has been at " + GPU_TEMP + " C or more for " + TEMP_FOR.toMinutes() + " minutes.", "Run rammon gpu to see which app is using it, and keep the laptop's vents clear."));
+        TooHot.check(s).forEach(a -> add(holding, alerts, a.key(), TooHot.FOR, a));
         for (var v : s.volumes()) if (v.free() < Math.max(FLOOR, v.total() / 20))
             add(holding, alerts, "free:" + v.root(), Duration.ZERO, new Alert("free:" + v.root(), DISK_LOW, v.root() + " has only " + of(v.free()) + " free",
                 of(v.free()) + " of " + of(v.total()) + " is free.", "Clear caches and temp files, or move large folders to another drive. Run rammon disk map " + v.root() + " to see what fills it."));

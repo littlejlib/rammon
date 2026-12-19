@@ -24,6 +24,8 @@ final class MapPane extends Region {
     String selected = "";
     Consumer<String> onApp = app -> {};
     Runnable onPath = () -> {};
+    /// How a block's size is written: bytes for memory, a share for the processor.
+    java.util.function.LongFunction<String> amount = Snapshot::size;
 
     MapPane() {
         getChildren().add(canvas);
@@ -66,7 +68,7 @@ final class MapPane extends Region {
     /// The app the highlight is in: the block itself, or the app zoomed into.
     String app() {
         var apps = path.indexOf("Apps");
-        if (apps < 0) return null;
+        if (apps < 0) return path.isEmpty() ? null : selected;
         var rest = path.subList(apps + 1, path.size());
         if (rest.isEmpty()) return selected;
         return rest.getFirst().endsWith("small apps") ? (rest.size() > 1 ? rest.get(1) : selected) : rest.getFirst();
@@ -85,7 +87,7 @@ final class MapPane extends Region {
         g.setTextBaseline(VPos.TOP);
         g.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         g.setFill(Color.web("#eeeeee"));
-        if (top > 0) g.fillText(String.join("  >  ", path) + "   " + size(node.bytes()), 4, 2);
+        if (top > 0) g.fillText(String.join("  >  ", path) + "   " + amount.apply(node.bytes()), 4, 2);
         rects = Squarify.layout(blocks, new Rect(0, top, getWidth(), getHeight() - top));
         for (var i = 0; i < rects.size(); i++) block(g, blocks.get(i), rects.get(i));
     }
@@ -104,8 +106,8 @@ final class MapPane extends Region {
         g.rect(r.x(), r.y(), r.w() - 3, r.h() - 2);
         g.clip();
         g.setFill(Color.WHITE);
-        g.fillText(n.label() + (nested ? "   " + size(n.bytes()) : ""), r.x() + 6, r.y() + 4);
-        if (!nested) g.fillText(size(n.bytes()), r.x() + 6, r.y() + 20);
+        g.fillText(n.label() + (nested ? "   " + amount.apply(n.bytes()) : ""), r.x() + 6, r.y() + 4);
+        if (!nested) g.fillText(amount.apply(n.bytes()), r.x() + 6, r.y() + 20);
         g.restore();
         if (nested) inside(g, n, new Rect(r.x() + 4, r.y() + 24, r.w() - 8, r.h() - 28));
     }
@@ -128,7 +130,7 @@ final class MapPane extends Region {
             g.clip();
             g.setFill(Color.WHITE);
             g.fillText(n.label(), r.x() + 4, r.y() + 2);
-            g.fillText(size(n.bytes()), r.x() + 4, r.y() + 18);
+            g.fillText(amount.apply(n.bytes()), r.x() + 4, r.y() + 18);
             g.restore();
         }
     }

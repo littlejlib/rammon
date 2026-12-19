@@ -3,7 +3,7 @@ package littlejlib.rammon.cli;
 import java.util.*;
 import java.util.stream.*;
 
-/// Enough JSON for the command output: maps, lists, strings, numbers and booleans.
+/// Enough JSON for the command output: maps, lists, strings, numbers and booleans. Plain ASCII, so that no console or pipe can spoil a name.
 public final class Json {
 
     public static String of(Object value) {
@@ -18,7 +18,7 @@ public final class Json {
     }
 
     static String quote(String s) {
-        return s.chars().mapToObj(c -> c == '"' || c == '\\' ? "\\" + (char) c : c < 32 ? String.format("\\u%04x", c) : String.valueOf((char) c))
+        return s.chars().mapToObj(c -> c == '"' || c == '\\' ? "\\" + (char) c : c < 32 || c > 126 ? String.format("\\u%04x", c) : String.valueOf((char) c))
             .collect(Collectors.joining("", "\"", "\""));
     }
 

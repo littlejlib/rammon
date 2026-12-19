@@ -25,7 +25,8 @@ public final class WinDiskProbe {
         return new DiskUse(volumes, DiskUse.apps(processes.snapshot(), before, after, millis / 1000.0));
     }
 
-    Map<Long, long[]> io() {
+    /** {read, written} bytes of every process so far. */
+    public Map<Long, long[]> io() {
         return query.read(buffer -> {
             var map = new HashMap<Long, long[]>(512);
             var offset = 0L;

@@ -76,6 +76,8 @@ final class Rules {
         var out = new ArrayList<String>();
         out.add("CPU " + Sensors.percent(s.cpu()) + (s.maxMhz() > 0 ? String.format(java.util.Locale.ROOT, ", clock %.1f of %.1f GHz", s.mhz() / 1000.0, s.maxMhz() / 1000.0) : "")
             + (s.gpu() >= 0 ? "   GPU " + Sensors.percent(s.gpu()) + (s.gpuTempC() >= 0 ? " " + s.gpuTempC() + " C" : "") : ""));
+        if (s.thermal().processorC() >= 0) out.add("Processor " + s.thermal().processorC() + " C" + (s.thermal().throttled() || s.heldBack() ? String.format(java.util.Locale.ROOT, ", held back to %.1f GHz", s.thermal().fastestMhz() / 1000.0) : ""));
+        if (s.thermal().diskC() >= 0) out.add("Disk " + s.thermal().diskC() + " C");
         s.busy().stream().filter(a -> a.cpu() >= 50 || a.gpu() >= 100).limit(3).forEach(a -> out.add("  hot: " + a.name() + " CPU " + Sensors.percent(a.cpu()) + (a.gpu() >= 100 ? ", GPU " + Sensors.percent(a.gpu()) : "")));
         s.volumes().stream().filter(v -> v.free() < Math.max(20 * GB, v.total() / 10)).forEach(v -> out.add(v.root() + " " + of(v.free()) + " free"));
         return out;

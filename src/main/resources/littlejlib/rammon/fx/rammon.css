@@ -4,3 +4,4 @@
 .keys { -fx-text-fill: #8a909c; }
 .list { -fx-spacing: 6; }
 .progress-bar { -fx-accent: #b08a3a; }
+.text-field { -fx-prompt-text-fill: #8a909c; }
