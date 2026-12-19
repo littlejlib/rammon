@@ -1,6 +1,6 @@
 # rammon
 
-A Windows tray icon that shows physical RAM in use as a 2-digit percent. At 100% it shows `99` on red. There is also a [macOS version](#macos-apple-silicon-macos-13-or-later), with a menu bar icon.
+What uses your Windows PC, in one window: processor, RAM, graphics cards and disk. A card in the taskbar shows load, memory and heat; without the card, the tray icon shows the RAM in use as a 2-digit percent (`99` on red at 100%). The same is on the command line, as text and as JSON. There is also a [macOS version](#macos-apple-silicon-macos-13-or-later), with a menu bar icon.
 
 The sections below are about Windows unless they say otherwise.
 
@@ -21,7 +21,9 @@ It updates itself: it checks once a day, and the menu then offers "Update now an
 
 ## Memory use
 
-Measured on one Windows 11 PC (x64, 15.4 GB RAM), side by side with RamIcon 2.6.0, a .NET tray app that draws RAM use as a graph. Ranges cover repeated samples over a few minutes.
+Version 0.9.0, with the taskbar card: 38 MB of its own RAM in use and 144 MB committed while nothing is open (measured once, two minutes after the start); with the window open 70 MB and 190 MB. The download is the 660 KB launcher and a 14.7 MB library, 37 MB on disk.
+
+The table below is for 0.8.2, which had no card. Measured on one Windows 11 PC (x64, 15.4 GB RAM), side by side with RamIcon 2.6.0, a .NET tray app that draws RAM use as a graph. Ranges cover repeated samples over a few minutes.
 
 | | rammon | RamIcon 2.6.0 |
 |---|---|---|
