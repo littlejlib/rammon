@@ -13,7 +13,7 @@ Hover for used and total GB, committed memory and kernel pool (paged and non-pag
 ## Install (Windows x64)
 
     curl.exe -fLo rammon.exe https://github.com/littlejlib/rammon/releases/latest/download/rammon.exe
-    .ammon.exe install
+    .\rammon.exe install
 
 `rammon.exe` is a 660 KB launcher ([jr](https://github.com/jarrunner/jr)). On first run it downloads the app as a native library, checks it, and needs no Java. `rammon install --startup` also starts it at sign-in; `rammon uninstall` removes it.
 

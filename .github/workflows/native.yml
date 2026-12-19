@@ -1,6 +1,6 @@
 # CI AUDIT (javabuildhelper guide ci): purpose = from a clean source, the Windows GraalVM library and the jr launcher with its release
 # files, smoke-tested. Nothing is published here: the files come back as an artifact, are run on a real PC, and exactly those are released.
-# Trigger = by hand only. Expected: about 6 minutes (estimated; 4-5 minutes with GraalVM 25.0, 2026-12-11).
+# Trigger = by hand only. Measured 2026-12-19: 4 min 37 s.
 name: Native
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         run: |
           $bad = 0
-          foreach ($c in 'stats', 'top 3', 'all', 'all --json', 'focus ram', 'focus space', 'app svchost', 'now', 'sensors', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report', 'claude hook', 'help') {
+          foreach ($c in 'stats', 'top 3', 'all', 'all --json', 'focus ram', 'focus space', 'app svchost', 'now', 'sensors', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report', 'startup', 'disk store', 'claude hook', 'help') {
             $out = (& target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll" @($c -split ' ') 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or $out -match 'Unhandled exception|Missing\w*Registration|ClassNotFound|UnsatisfiedLink') { Write-Host "SMOKE FAILED ($LASTEXITCODE): rammon $c"; Write-Host $out; $bad = 1 } else { Write-Host "smoke ok: rammon $c" }
           }

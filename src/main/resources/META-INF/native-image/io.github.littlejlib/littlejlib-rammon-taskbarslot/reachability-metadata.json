@@ -1,4 +1,10 @@
 {
+  "reflection": [
+    {
+      "type": "ccsuite.taskbarslot.tray.win32.WNDPROC$Function",
+      "methods": [{ "name": "apply", "parameterTypes": ["java.lang.foreign.MemorySegment", "int", "long", "long"] }]
+    }
+  ],
   "foreign": {
     "downcalls": [
       { "returnType": "jint", "parameterTypes": [] },

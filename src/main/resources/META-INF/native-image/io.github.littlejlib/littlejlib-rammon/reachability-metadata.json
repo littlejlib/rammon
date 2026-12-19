@@ -433,6 +433,10 @@
       "glob": "littlejlib/rammon/fx/pc.bss"
     },
     {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/ubidi.icu"
+    },
+    {
       "module": "java.logging",
       "glob": "sun/util/logging/resources/logging*.properties"
     }
