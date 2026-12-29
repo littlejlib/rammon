@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         run: |
           $bad = 0
-          foreach ($c in 'stats', 'top 3', 'all', 'all --json', 'focus ram', 'focus space', 'app svchost', 'now', 'sensors', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report', 'startup', 'disk store', 'claude hook', 'help') {
+          foreach ($c in 'stats', 'top 3', 'all', 'all --json', 'focus ram', 'focus space', 'app svchost', 'apps', 'apps svchost|msmpeng --json', 'now', 'sensors', 'cpu --seconds 1', 'gpu --seconds 1', 'disk now --seconds 1', 'report', 'startup', 'disk store', 'claude hook', 'help') {
             $out = (& target\jr\release\rammon.exe "-Xjr:native.path=$PWD\build\native\rammon.dll" @($c -split ' ') 2>&1 | Out-String)
             if ($LASTEXITCODE -ne 0 -or $out -match 'Unhandled exception|Missing\w*Registration|ClassNotFound|UnsatisfiedLink') { Write-Host "SMOKE FAILED ($LASTEXITCODE): rammon $c"; Write-Host $out; $bad = 1 } else { Write-Host "smoke ok: rammon $c" }
           }

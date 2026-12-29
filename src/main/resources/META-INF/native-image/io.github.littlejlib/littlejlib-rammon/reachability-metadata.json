@@ -433,6 +433,12 @@
       "glob": "littlejlib/rammon/fx/pc.bss"
     },
     {
+      "glob": "littlejlib/rammon/fx/apps.css"
+    },
+    {
+      "glob": "littlejlib/rammon/fx/apps.bss"
+    },
+    {
       "module": "java.base",
       "glob": "jdk/internal/icu/impl/data/icudt76b/ubidi.icu"
     },
