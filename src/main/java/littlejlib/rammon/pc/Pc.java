@@ -46,7 +46,7 @@ public record Pc(Reading read, Headroom room, List<Pair> pairs, Map<String, List
     public List<String> columnsFor(String meter) {
         var cards = cards();
         if (meter == null) {
-            var all = new ArrayList<>(List.of(Figures.CPU, Figures.RAM));
+            var all = new ArrayList<>(List.of(Figures.CPU, Figures.RAM, Figures.COMMITTED));
             cards.forEach(c -> all.addAll(List.of(c.load().column(), c.memory().column())));
             all.add(Figures.DISK);
             return all;

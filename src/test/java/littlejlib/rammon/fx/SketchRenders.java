@@ -30,6 +30,12 @@ public final class SketchRenders extends Application {
         step("5-cpu", "normal", w -> w.view.focus("cpu"));
         step("6-in-app", "normal", w -> { w.view.focus("ram"); w.view.enter(); });
         step("7-list", "normal", w -> { w.view.focus("nvidia.load"); w.list.table.requestFocus(); });
+        step("8-table", "normal", w -> { w.tables(true); w.apps.type("browser|editr|mail|chat"); w.apps.open.add("chat"); });
+        step("8b-table-all", "normal", w -> w.tables(true));
+        step("9-compare", "normal", w -> { w.tables(true); w.apps.type("browser|java|model"); w.apps.mode(true); });
+        step("9b-compare-none", "normal", w -> { w.tables(true); w.apps.mode(true); });
+        step("10-wrong", "normal", w -> { w.tables(true); w.apps.type("browser"); w.apps.type("browser|("); });
+        step("11-fields", "normal", w -> { w.tables(true); w.apps.type("browser|java|model"); w.apps.mode(true); w.fields.open(); });
         steps.add(Platform::exit);
         next();
     }

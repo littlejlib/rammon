@@ -5,13 +5,14 @@ import littlejlib.rammon.pc.*;
 import java.util.List;
 import java.util.function.Supplier;
 
-/// `rammon all`, `rammon focus <figure>` and `rammon app <name>`: what the window shows, for people without one and for agents.
+/// `rammon all`, `rammon apps [expression]`, `rammon focus <figure>` and `rammon app <name>`: what the window shows, for people without one and for agents.
 public final class PcCmd {
 
     static final int TOP_ALL = 5, TOP_ONE = 15;
 
     /// `top` is -1 when it was not given. The exit code: 2 for a wrong figure, 3 for no such app.
     public static int run(String verb, List<String> rest, int top, boolean json, Supplier<Pc> read) {
+        if (verb.equals("apps")) return AppsCmd.run(rest, top, json, read);
         if (verb.equals("all")) {
             if (!rest.isEmpty()) return fail(2, "rammon all takes only --top N and --json. One figure: rammon focus <figure>. One app: rammon app <name>");
             var n = top < 0 ? TOP_ALL : top;

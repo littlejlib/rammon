@@ -26,9 +26,9 @@ class FiguresTest {
         var v = Figures.values(at(0, 0, Map.of(10L, 0L, 20L, 0L)), at(600, 400, Map.of(10L, 200L, 20L, 50L)), Map.of(10L, 7.0), cards, engines,
             Map.of(10L, Map.of("N", 3 * GB), 20L, Map.of("A", GB / 4)), Map.of(10L, Map.of("N", GB / 8)), Map.of(10L, new long[] {100, 0}, 20L, new long[2]),
             Map.of(10L, new long[] {1100, 400}), 2);
-        assertEquals(List.of("cpu", "kernel", "minute", "ram", "committed", "amd.load", "amd.memory", "nvidia.load", "nvidia.memory", "borrowed", "disk.load", "read", "write"),
+        assertEquals(List.of("cpu", "kernel", "minute", "ram", "committed", "amd.load", "amd.memory", "nvidia.load", "nvidia.memory", "borrowed", "disk.load", "read", "write", "amd.borrowed", "nvidia.borrowed"),
             Figures.columns(cards).stream().map(Column::id).toList());
-        assertArrayEquals(new double[] {20, 0, 7, 2 * GB, 5 * GB, 0, 0, 40, 3 * GB, GB / 8.0, 700, 500, 200}, v.get(10L), 1e-9, "the busiest engine type counts, rates are per second");
+        assertArrayEquals(new double[] {20, 0, 7, 2 * GB, 5 * GB, 0, 0, 40, 3 * GB, GB / 8.0, 700, 500, 200, 0, GB / 8.0}, v.get(10L), 1e-9, "the busiest engine type counts, rates are per second");
         assertEquals(0, v.get(20L)[10], "a process that has ended its traffic, or is new, has none");
     }
 

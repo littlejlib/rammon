@@ -15,6 +15,8 @@ final class ListPane extends VBox {
     static final double ROW = 24, NAME_ALL = 0.265, NAME_FOCUS = 0.30, PID = 50, SCROLL = 18;
     /// With more columns than this a heading has no room for the arrow; its colour says enough.
     static final int ARROWS = 4;
+    /// Narrower than this a figure cannot be read; with more columns than fit, the list scrolls sideways.
+    static final double NARROWEST = 44;
 
     final TextField filter = new TextField();
     final TreeTableView<ListRow> table = new TreeTableView<>(new TreeItem<>());
@@ -141,6 +143,7 @@ final class ListPane extends VBox {
         if (h.sorts() != null) title.setOnMouseClicked(e -> onSort.accept(h.sorts()));
         c.setGraphic(title);
         c.setSortable(false);
+        c.setReorderable(false);
         c.setCellValueFactory(f -> new SimpleObjectProperty<>(f.getValue().getValue()));
         c.setCellFactory(x -> new FigureCell(at, by));
         return c;
@@ -160,7 +163,7 @@ final class ListPane extends VBox {
         var room = table.getWidth() - SCROLL;
         if (room <= 0 || headings.isEmpty()) return;
         var name = room * (numbers ? NAME_FOCUS : NAME_ALL);
-        var each = (room - name - (numbers ? PID : 0)) / headings.size();
+        var each = Math.max(NARROWEST, (room - name - (numbers ? PID : 0)) / headings.size());
         for (var i = 0; i < table.getColumns().size(); i++) {
             var c = table.getColumns().get(i);
             if (i == 0) c.setPrefWidth(name);

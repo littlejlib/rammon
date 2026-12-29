@@ -16,7 +16,7 @@ final class FigureCell extends TreeTableCell<ListRow, ListRow> {
         this.column = column;
         this.sorted = sorted;
         setAlignment(Pos.CENTER_RIGHT);
-        setPadding(new Insets(0, 7, 2, 0));
+        setPadding(new Insets(0, 3, 2, 0));
     }
 
     @Override protected void updateItem(ListRow row, boolean empty) {

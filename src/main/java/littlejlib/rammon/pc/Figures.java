@@ -18,6 +18,8 @@ public final class Figures {
 
     public static String memory(String card) { return card + ".memory"; }
 
+    public static String borrowed(String card) { return card + ".borrowed"; }
+
     public static List<Column> columns(List<GpuAdapter> cards) {
         var out = new ArrayList<>(List.of(
             new Column(CPU, "PC", "Load %", PERCENT, "Share of the whole processor now"),
@@ -35,6 +37,10 @@ public final class Figures {
             new Column(DISK, "Disk", "MB/s", RATE, "Read and written now: files, pipes and network, not only the disk"),
             new Column(READ, "Disk", "Read", RATE, "Read now, in MB/s"),
             new Column(WRITE, "Disk", "Write", RATE, "Written now, in MB/s")));
+        for (var i = 0; i < cards.size(); i++) {
+            var brand = Cards.brand(cards.get(i));
+            out.add(new Column(borrowed(Cards.id(cards, i)), brand, "Borrowed", MEMORY, brand + ": ordinary RAM it borrowed for the app"));
+        }
         return List.copyOf(out);
     }
 
@@ -47,7 +53,7 @@ public final class Figures {
         for (var p : to.processes()) {
             var pid = p.pid();
             var kernel = gained(from.kernel(), to.kernel(), pid);
-            var v = new double[FIXED + 2 * cards.size() + 4];
+            var v = new double[FIXED + 3 * cards.size() + 4];
             v[0] = 100.0 * (kernel + gained(from.user(), to.user(), pid)) / all;
             v[1] = 100.0 * kernel / all;
             v[2] = minute.getOrDefault(pid, v[0]);
@@ -59,6 +65,7 @@ public final class Figures {
                 v[at++] = dedicated.getOrDefault(pid, Map.of()).getOrDefault(c.luid(), 0L);
             }
             v[at++] = shared.getOrDefault(pid, Map.of()).values().stream().mapToLong(b -> b).sum();
+            for (var i = 0; i < cards.size(); i++) v[at + 3 + i] = shared.getOrDefault(pid, Map.of()).getOrDefault(cards.get(i).luid(), 0L);
             var was = before.get(pid);
             var now = after.get(pid);
             if (was != null && now != null) {

@@ -20,6 +20,8 @@ final class Actions {
     final Host host;
     final Window owner;
     final Runnable changed;
+    /// The key of "show where the program is" in this window's menu; empty where the key means something else.
+    String revealKey = "F4";
 
     Actions(Host host, Window owner, Runnable changed) {
         this.host = host;
@@ -33,7 +35,7 @@ final class Actions {
         menu.getItems().addAll(
             item("End whole app (" + app.processes().size() + ")", "F8", () -> end(app)),
             item(host.reclaimLabel(), "F6", () -> reclaim(t)),
-            item(host.revealLabel(), "F4", () -> location(t)),
+            item(host.revealLabel(), revealKey, () -> location(t)),
             item("Properties", "F9", () -> properties(t)),
             item("Copy details", "F10", () -> copy(t)));
         return menu;

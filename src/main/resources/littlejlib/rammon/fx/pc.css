@@ -38,7 +38,8 @@
 .menu-item.title { -fx-opacity: 1; }
 .menu-item.title .label { -fx-opacity: 1; }
 .strong { -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; }
-.tree-table-view .scroll-bar:horizontal { -fx-opacity: 0; -fx-pref-height: 0; -fx-max-height: 0; }
+.tree-table-view .scroll-bar:horizontal { -fx-background-color: transparent; -fx-pref-height: 10; }
+.tree-table-view .scroll-bar:horizontal .thumb { -fx-background-color: #465061; -fx-background-radius: 3; }
 .tree-table-view .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 12; }
 .tree-table-view .scroll-bar:vertical .thumb { -fx-background-color: #465061; -fx-background-insets: 0 3 0 3; -fx-background-radius: 3; }
 .tree-table-view .scroll-bar:vertical .track { -fx-background-color: transparent; -fx-border-color: transparent; }

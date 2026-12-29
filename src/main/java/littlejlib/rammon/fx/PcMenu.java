@@ -18,7 +18,12 @@ final class PcMenu {
     /// The app or process chosen in the half that has the keyboard, or null.
     Target target() {
         var v = w.view;
-        if (v.pc == null || v.onDisk()) return null;
+        if (v.pc == null) return null;
+        if (w.apps.isVisible()) {
+            var chosen = v.pc.apps().get(w.apps.selected);
+            return chosen == null || w.apps.rows.isEmpty() ? null : new Target(w.apps.selected, chosen, true);
+        }
+        if (v.onDisk()) return null;
         var row = w.maps.isFocused() ? null : w.list.selected();
         var app = row == null ? v.target() : row.app();
         var all = app == null ? null : v.pc.apps().get(app);

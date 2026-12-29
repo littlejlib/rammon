@@ -45,7 +45,7 @@ public final class Rammon {
                 case "" -> { return tray(); }
                 case "test-alert", "test-pressure", "self-test", "show" -> Commands.send(verb);
                 case "window" -> Commands.send(rest.isEmpty() ? "all" : "focus " + String.join(" ", rest));
-                case "all", "focus", "app" -> {
+                case "all", "apps", "focus", "app" -> {
                     var top = number(rest, "--top", number(rest, "--limit", -1));
                     try (var probe = new littlejlib.rammon.pc.win.WinPcProbe()) { return littlejlib.rammon.cli.PcCmd.run(verb, rest, top, json, () -> probe.read(1000)); }
                 }

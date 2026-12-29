@@ -15,9 +15,9 @@ import java.util.function.*;
 /// The one window: all maps of the PC, or the focus on one, and beside them one list for everything. Reads only while it is on screen.
 public final class PcWindow {
 
-    static final String CSS = "/littlejlib/rammon/fx/pc.css";
+    static final String CSS = "/littlejlib/rammon/fx/pc.css", APPS_CSS = "/littlejlib/rammon/fx/apps.css";
     static final int REFRESH_SECONDS = 2;
-    static final double WIDTH = 1180, HEIGHT = 700, GAP = 10, MAPS = 646.0 / 1150;
+    static final double WIDTH = 1180, HEIGHT = 700, GAP = 10, MAPS = 600.0 / 1150;
     /// What the window's own frame takes, so that it fits on a small screen.
     static final double EDGES = 20, TITLE = 45;
 
@@ -33,6 +33,9 @@ public final class PcWindow {
     final PcKeys keys = new PcKeys(this);
     final PcDisk disk = new PcDisk(this);
     final PcMenu menus = new PcMenu(this);
+    final FieldPrefs prefs = FieldPrefs.own();
+    final AppsPane apps = new AppsPane(this);
+    final FieldsPanel fields = new FieldsPanel(this);
     final ScheduledExecutorService reader = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("rammon-read").factory());
     volatile ScheduledFuture<?> ticking;
     volatile PcSource source;
@@ -57,16 +60,23 @@ public final class PcWindow {
         maps.setMinWidth(0);
         HBox.setMargin(list, new Insets(2, 0, 0, 0));
         list.setPrefWidth(0);
-        VBox.setVgrow(body, Priority.ALWAYS);
+        var pages = new StackPane(body, apps, fields);
+        VBox.setVgrow(pages, Priority.ALWAYS);
         advice.setMinHeight(26);
         advice.setPrefHeight(26);
-        var root = new VBox(6, advice, body, legend);
+        var root = new VBox(6, advice, pages, legend);
+        advice.table.setOnMouseClicked(e -> tables(!apps.isVisible()));
+        actions.revealKey = "";
         root.setPadding(new Insets(8, 10, 7, 10));
         var screen = Screen.getPrimary().getVisualBounds();
         var scene = new Scene(root, Math.min(WIDTH, screen.getWidth() - EDGES), Math.min(HEIGHT, screen.getHeight() - TITLE));
-        scene.getStylesheets().addAll(MainWindow.CSS, CSS);
+        scene.getStylesheets().addAll(MainWindow.CSS, CSS, APPS_CSS);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keys::pressed);
-        scene.addEventFilter(KeyEvent.KEY_TYPED, list::typeFrom);
+        scene.addEventFilter(KeyEvent.KEY_TYPED, e -> {
+            if (fields.isVisible()) e.consume();
+            else if (apps.isVisible()) apps.typeFrom(e);
+            else list.typeFrom(e);
+        });
         scene.setOnContextMenuRequested(e -> menus.popup(e.getScreenX(), e.getScreenY()));
         list.onFilter = this::fill;
         list.onSort = id -> { sort = id; sortedIn = view.meter(); fill(); };
@@ -84,9 +94,24 @@ public final class PcWindow {
 
     public boolean showing() { return ticking != null; }
 
-    /// `what` is "all", a figure in any of its names, or null for the way it was left.
+    /// The table of every figure in the place of the maps and the list, the cursor in its filter; or back.
+    void tables(boolean on) {
+        fields.setVisible(false);
+        apps.setVisible(on);
+        maps.getParent().setVisible(!on);
+        if (on) apps.filter.requestFocus();
+        else maps.requestFocus();
+        refresh();
+    }
+
+    /// `what` is "all", "apps" with or without a filter, "compare", a figure in any of its names, or null for the way it was left.
     public void show(String what) {
-        if (what != null && what.equals("all")) view.all();
+        var tabled = what != null && (what.equals("apps") || what.startsWith("apps ") || what.equals("compare"));
+        if (what != null && !tabled && apps.isVisible()) tables(false);
+        if (tabled) {
+            apps.comparing = what.equals("compare");
+            if (what.startsWith("apps ")) apps.type(what.substring(5).strip());
+        } else if (what != null && what.equals("all")) view.all();
         else asked = what;
         if (view.pc != null) go();
         if (ticking == null) ticking = reader.scheduleWithFixedDelay(this::read, 0, REFRESH_SECONDS, TimeUnit.SECONDS);
@@ -95,6 +120,8 @@ public final class PcWindow {
         stage.toFront();
         stage.requestFocus();
         maps.requestFocus();
+        if (tabled) tables(true);
+        else if (apps.isVisible()) apps.filter.requestFocus();
     }
 
     void go() {
@@ -134,8 +161,12 @@ public final class PcWindow {
     /// Draws everything again from the view; the only way anything on screen changes.
     void refresh() {
         if (view.pc == null) return;
-        advice.mode(view.open != null);
+        advice.mode(view.open != null, apps.isVisible());
         legend.show(keys.acts());
+        if (apps.isVisible()) {
+            apps.fill();
+            return;
+        }
         if (view.onDisk()) disk.entered();
         maps.draw();
         fill();
@@ -151,11 +182,12 @@ public final class PcWindow {
         if (!view.meter().equals(sortedIn)) sort = null;
         var by = sort != null ? sort : view.pc.meter(view.meter()).column();
         if (chosen == null || !chosen.app().equals(view.app)) chosen = new ListRow(view.app, "", 0, List.of(), List.of(), List.of(), 0);
-        var now = Arrays.<Object>asList(view.pc.read().at(), view.open, by, list.typed());
+        var ids = prefs.shown(view.open == null ? "all" : view.open, view.pc.columnsFor(view.open), view.pc.read().columns().stream().map(littlejlib.rammon.pc.Column::id).toList());
+        var now = Arrays.<Object>asList(view.pc.read().at(), view.open, by, list.typed(), ids);
         if (now.equals(filled)) list.choose(chosen);
         else {
-            list.columns("App / process", Heading.of(view.pc, view.open), by, view.open != null);
-            list.show(Rows.apps(view.pc, view.pc.columnsFor(view.open), by, list.typed(), list.open), chosen);
+            list.columns("App / process", Heading.of(view.pc, view.open, ids), by, view.open != null);
+            list.show(Rows.apps(view.pc, ids, by, list.typed(), list.open), chosen);
         }
         filled = now;
         if (maps.isFocused()) list.reveal();

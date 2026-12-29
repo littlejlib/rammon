@@ -11,9 +11,18 @@ record Heading(String group, String title, String help, String sorts) {
         new Heading("", "Files", "Files in it at any depth", null), new Heading("", "Grew GB", "Since the scan before this one", null));
 
     /// The columns for a meter, or for the whole PC when it is null. In focus there are no groups, so the titles say whose figure it is.
-    static List<Heading> of(Pc pc, String meter) {
-        return pc.columnsFor(meter).stream().map(pc::column).map(c -> meter == null ? new Heading(c.group(), c.title(), c.help(), c.id())
+    static List<Heading> of(Pc pc, String meter, List<String> columns) {
+        return columns.stream().map(pc::column).map(c -> meter == null ? new Heading(c.group(), brief(c), c.help(), c.id())
             : new Heading("", title(c, meter), c.help(), c.id())).toList();
+    }
+
+    /// In the list of everything a column is narrow, and the group above it says whose figure it is.
+    static String brief(Column c) {
+        return switch (c.id()) {
+            case Figures.RAM -> "RAM";
+            case Figures.COMMITTED -> "Commit";
+            default -> c.unit() == Unit.PERCENT ? "%" : c.id().endsWith(".borrowed") ? "Bor" : c.title();
+        };
     }
 
     static String title(Column c, String meter) {
@@ -21,7 +30,7 @@ record Heading(String group, String title, String help, String sorts) {
             case Figures.CPU -> meter.equals(Figures.CPU) ? c.title() : "CPU %";
             case Figures.MINUTE -> meter.equals(Figures.CPU) ? c.title() : "CPU 1 min";
             case Figures.DISK -> "All MB/s";
-            default -> c.id().contains(".") ? Cards.letters(c.group()) + (c.unit() == Unit.PERCENT ? " %" : " GB") : c.title();
+            default -> c.id().endsWith(".borrowed") ? Cards.letters(c.group()) + " bor" : c.id().contains(".") ? Cards.letters(c.group()) + (c.unit() == Unit.PERCENT ? " %" : " GB") : c.title();
         };
     }
 }

@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 final class AdviceBar extends HBox {
 
     final HBox says = new HBox(5);
-    final Label all = new Label("All"), focus = new Label("Focus"), key = new Label("F11");
+    final Label all = new Label("All"), focus = new Label("Focus"), key = new Label("F11"), table = new Label("F2 Table");
 
     AdviceBar(Runnable toggle) {
         setAlignment(Pos.CENTER_LEFT);
@@ -25,17 +25,21 @@ final class AdviceBar extends HBox {
         focus.getStyleClass().addAll("switch", "right");
         key.getStyleClass().add("key");
         HBox.setMargin(key, new javafx.geometry.Insets(0, 7, 0, 10));
-        for (var l : List.of(all, focus, key)) l.setMinWidth(Region.USE_PREF_SIZE);
+        table.getStyleClass().addAll("switch", "left", "right");
+        HBox.setMargin(table, new javafx.geometry.Insets(0, 0, 0, 10));
+        for (var l : List.of(all, focus, key, table)) l.setMinWidth(Region.USE_PREF_SIZE);
         all.setOnMouseClicked(e -> { if (!on(all)) toggle.run(); });
         focus.setOnMouseClicked(e -> { if (!on(focus)) toggle.run(); });
         all.setTooltip(new Tooltip("Every map at once (F11)"));
         focus.setTooltip(new Tooltip("One map large (F11 or Enter)"));
-        getChildren().addAll(says, key, all, focus);
+        getChildren().addAll(says, key, all, focus, table);
     }
 
     static boolean on(Label l) { return l.getStyleClass().contains("on"); }
 
-    void mode(boolean one) {
+    void mode(boolean one, boolean tables) {
+        table.getStyleClass().remove("on");
+        if (tables) table.getStyleClass().add("on");
         (one ? all : focus).getStyleClass().remove("on");
         if (!on(one ? focus : all)) (one ? focus : all).getStyleClass().add("on");
     }

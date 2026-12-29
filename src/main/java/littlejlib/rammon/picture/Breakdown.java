@@ -11,7 +11,7 @@ import static littlejlib.rammon.picture.Kind.*;
 /** The whole of installed RAM as a tree, so nothing can hide: what no figure explains gets its own block. */
 public final class Breakdown {
 
-    static final String COMPRESSION = "Memory Compression";
+    public static final String COMPRESSION = "Memory Compression";
 
     public static Node of(PhysicalMemory m, List<ProcessInfo> processes, Function<ProcessInfo, String> role) {
         return of(m, processes, role, Map.of());

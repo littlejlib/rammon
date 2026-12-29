@@ -83,12 +83,13 @@ public final class SketchPc implements PcSource {
                 v[11] = figure(app, 12) * part * MB;
                 v[12] = figure(app, 13) * part * MB;
                 v[10] = v[11] + v[12];
-                values.put(pid, Arrays.copyOf(v, 13));
-                processes.add(new ProcessInfo(pid, 1, (String) app[0], (long) v[4], (long) v[3], (long) v[3], 0, Instant.EPOCH));
+                values.put(pid, Arrays.copyOf(v, 15));
+                processes.add(new ProcessInfo(pid, 1, (String) app[0], (long) v[4], (long) (v[3] * 1.18), (long) v[3], 0, Instant.now().minusSeconds(2_800 + 1_140L * a)));
                 parts.add(Node.leaf(app[0] + " " + pid, (long) v[3], Kind.APPS, ""));
             }
             apps.add(n == 1 ? Node.leaf((String) app[0], parts.getFirst().bytes(), Kind.APPS, "") : Node.group((String) app[0], Kind.APPS, "", parts));
         }
+        processes.add(new ProcessInfo(4, 0, Breakdown.COMPRESSION, 0, (long) (.33 * GB), (long) (.33 * GB), 0, Instant.EPOCH));
         var bad = set.equals("trouble");
         var tree = Node.group("Installed RAM", Kind.ALL, "", List.of(Node.group("Apps", Kind.APPS, "", apps), leaf("Windows and drivers", 3.10, Kind.WINDOWS),
             leaf("Shared and unaccounted", .94, Kind.SHARED), leaf("Cache, reusable at once", bad ? .74 : 1.60, Kind.CACHE), leaf("Free", bad ? .34 : .86, Kind.FREE)));

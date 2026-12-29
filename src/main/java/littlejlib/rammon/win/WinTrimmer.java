@@ -1,8 +1,10 @@
 package littlejlib.rammon.win;
 
 import littlejlib.rammon.Trimmer;
+import littlejlib.rammon.cleanup.TrimMarks;
 
 import java.lang.foreign.*;
+import java.time.Instant;
 
 import static java.lang.foreign.ValueLayout.*;
 import static littlejlib.rammon.win.Win32.*;
@@ -18,6 +20,7 @@ public final class WinTrimmer implements Trimmer {
             if (process.equals(NULL)) return false;
             var done = (int) K32EmptyWorkingSet.invokeExact(process);
             var closed = (int) CloseHandle.invokeExact(process);
+            if (done != 0) TrimMarks.add(TrimMarks.file(), pid, Instant.now());
             return done != 0;
         } catch (Throwable t) { throw fail(t); }
     }

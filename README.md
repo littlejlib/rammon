@@ -67,6 +67,18 @@ Click the tray icon (or choose "Open rammon", or run `rammon` again). One window
 - Ending always asks first (`F2` confirms). Processes that Windows needs cannot be ended.
 - When memory is almost full (under 5% of RAM available, or committed memory above 90% of its limit, for 20 seconds) a notification appears; clicking it opens the window.
 
+## Every figure in one table, and a comparison
+
+`F2` in the window opens one table with every figure of every app side by side: RAM, committed, what is not in RAM, RAM with what is shared, each graphics card's own and borrowed memory, processor and card load, disk, processes and running time. The cursor is in the filter box: type a regular expression over app and process names, for example `whatsapp|telegram`, and only those are shown, with their sum and who of them costs the PC most. A name that matches nothing is said.
+
+![The table, invented data](docs/window-table.png)
+
+`F2` again, with 2 to 8 apps filtered, compares them: apps are columns, figures are rows. `F4` shows, hides and reorders the figures (on the other lists too); the choice is kept. A mouse can drag them as well.
+
+![The comparison, invented data](docs/window-compare.png)
+
+The same on the command line: `rammon apps "whatsapp|telegram"`, with `--json` for programs. Windows gives no figure for how much of one app is compressed, so rammon shows what is committed and not in RAM, and says so. An app rammon trimmed in the last hour is marked, because its RAM figure reads low.
+
 ## Keyboard
 
 `Win+B` moves to the tray, arrows reach the icon. `Enter` opens the window and the menu key opens the menu. In the menu, arrows move and `Enter` runs.
@@ -104,6 +116,8 @@ rammon - what uses this Windows PC: processor, RAM, graphics cards, disk. Every 
   rammon app <name> [--json]       one app: everything it uses, and its processes
   rammon now [--json]              may heavy work start now? go, careful or no, with the reasons
   rammon window [<figure>]         open the window of the running tray, on all maps or on one
+  rammon window apps [<regex>]     open it on the table of every figure; "window compare" on the comparison
+  rammon apps ["<regex>"]          every figure of the matching apps in one table (--json too)
   rammon claude install            tell every Claude Code session in one line whether this PC has room for heavy work
   rammon stats [--json]            RAM, committed memory and kernel pool right now
   rammon top [N] [--json]          the N apps (default 10) using the most RAM; all processes of one app are summed

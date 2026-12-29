@@ -7,6 +7,12 @@ rammon - what uses this Windows PC: processor, RAM, graphics cards, disk. Every 
                                    one figure: how full or busy, who uses it, and a table of the apps. <figure> is cpu, ram, amd.load, amd.memory,
                                    nvidia.load, nvidia.memory, disk.load (who reads and writes) or disk.space (which folders); gpu is the card that
                                    can run out of memory, and a name alone (nvidia, disk) means its memory or space.
+  rammon apps ["<expression>"] [--top N] [--json]
+                                   apps side by side with every figure in one table: processes, running time, RAM, RAM with shared, committed,
+                                   not in RAM, each card's own and borrowed memory, processor and card load, disk rate, and a sum. The expression is a
+                                   regular expression over app and process names, letter case aside; quote it: rammon apps "whatsapp|telegram|signal".
+                                   An alternative that matches nothing is named. Without one: the 15 biggest. A trim by rammon in the last hour is marked.
+                                   Exit 2 for a wrong expression, 3 when nothing matches.
   rammon app <name> [--top N] [--json]
                                    one app: everything it uses, and its processes with their numbers and roles. A part of the name is enough.
                                    With --json every name says its unit: cpuPercent, ramBytes, nvidiaMemoryBytes, diskLoadBytesPerSecond.
@@ -52,6 +58,8 @@ rammon - what uses this Windows PC: processor, RAM, graphics cards, disk. Every 
   rammon window [<figure>]         open the window of the running tray: all maps at once, or the focus on one figure (as in rammon focus). Enter or F11
                                    goes from all to one and back; F1 CPU, F3 RAM, F7 graphics, F12 disk; one list for everything beside the maps.
                                    It reads only while it is open. Also from the tray menu and by clicking a figure on the taskbar card.
+  rammon window apps ["<regex>"]   the window on the table of every figure (F2 there), with that filter; "rammon window compare" compares the filtered
+                                   apps, apps as columns. F4 chooses and orders the figures.
   rammon disk window               the same as rammon window disk: the folders of C: as a map; Enter opens a folder, F4 Explorer, F5 scans again
   rammon jvm [--json]              (experimental) the Java programs of yours that publish counters: GC, heap used, committed and max, metaspace, threads, RAM
   rammon jvm gc <pid> [--json]     ask that one Java program to run a full GC (with its own jcmd), then show heap and RAM before and after, the pause,
